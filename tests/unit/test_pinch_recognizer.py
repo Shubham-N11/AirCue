@@ -195,6 +195,22 @@ def test_pinch_held_in_active_never_emits_exit() -> None:
     assert release_pinch(subject, InteractionState.ACTIVE, ms(3000)) is None
 
 
+def test_held_entry_pinch_does_not_exit_pointer_mode() -> None:
+    subject = recognizer()
+    assert start_pinch(subject, InteractionState.ACTIVE, 0) is not None
+    for timestamp in range(100, 3000, 100):
+        assert subject.update(hand(0.20), InteractionState.POINTER_MODE, ms(timestamp)) is None
+    assert release_pinch(subject, InteractionState.POINTER_MODE, ms(3000)) is None
+
+    # A fresh pinch after re-arming still exits.
+    assert subject.update(hand(0.50), InteractionState.POINTER_MODE, ms(3400)) is None
+    assert subject.update(hand(0.50), InteractionState.POINTER_MODE, ms(3700)) is None
+    assert start_pinch(subject, InteractionState.POINTER_MODE, ms(3800)) is None
+    event = subject.update(hand(0.20), InteractionState.POINTER_MODE, ms(4600))
+    assert event is not None
+    assert event.action is GestureAction.EXIT_POINTER_MODE
+
+
 def test_occluded_pinch_emits_nothing() -> None:
     subject = recognizer()
     assert subject.update(hand(None), InteractionState.POINTER_MODE, 0) is None

@@ -125,6 +125,19 @@ def test_pointer_pose_rejects_a_curled_index_in_3d() -> None:
     assert is_pointer_pose(hand(pose, index_angle_3d_deg=99.9)) is False
 
 
+def test_pointer_pose_can_skip_the_index_measurement() -> None:
+    # Point-at-camera foreshortening can read as bent on both axes.
+    pose = (True, False, False, False, False)
+    curled = hand(pose, index_angle_deg=80.0, index_angle_3d_deg=80.0)
+    assert is_pointer_pose(curled) is False
+    assert is_pointer_pose(curled, require_index=False) is True
+
+
+def test_relaxed_pointer_pose_still_requires_curled_other_fingers() -> None:
+    assert is_pointer_pose(hand((True, False, True, False, False)), require_index=False) is False
+    assert is_pointer_pose(hand((False, False, False, False, False)), require_index=False) is False
+
+
 def test_pointer_pose_uses_the_configured_extension_threshold() -> None:
     pose = (True, False, False, False, False)
     bent = hand(pose, index_angle_deg=140.0)

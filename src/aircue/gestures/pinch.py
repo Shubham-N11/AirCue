@@ -279,6 +279,9 @@ class PinchGestureRecognizer:
 
         if state is not InteractionState.POINTER_MODE:
             return None
+        # The entry pinch is consumed: holding it must not also exit the mode.
+        if self._entry_pinch:
+            return None
         if not self._machine.is_closed or self._long_pinch:
             return None
         held_ns = self._machine.pinched_ns(timestamp_ns)

@@ -36,6 +36,7 @@ def test_design_defaults_are_represented() -> None:
     assert config.pointer.smoothing_min_alpha == 0.20
     assert config.pointer.smoothing_max_alpha == 0.45
     assert config.pointer.max_added_latency_ms == 40
+    assert config.pointer.require_index_extension is True
     assert config.scroll.dead_zone == 0.05
     assert config.scroll.max_notches_per_second == 10.0
     assert config.timing.tracking_freeze_ms == 300

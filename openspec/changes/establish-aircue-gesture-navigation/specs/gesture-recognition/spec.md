@@ -182,12 +182,17 @@ The pointer pose SHALL require an extended index finger, an extended thumb, thum
 
 ### Requirement: Pointer mode entry consumes the pinch
 
-A pinch confirmed in ACTIVE SHALL emit ENTER_POINTER_MODE and SHALL be consumed. If the target lacks pointer capability, the state layer SHALL reject the mode entry and report the reason, and the pinch SHALL still produce no click. That pinch cycle SHALL NOT produce a click before release and re-arm.
+A pinch confirmed in ACTIVE SHALL emit ENTER_POINTER_MODE and SHALL be consumed. If the target lacks pointer capability, the state layer SHALL reject the mode entry and report the reason, and the pinch SHALL still produce no click. That pinch cycle SHALL NOT produce a click or an exit before release and re-arm.
 
 #### Scenario: Entry pinch is consumed
 
 - **WHEN** a pinch confirmed in ACTIVE enters POINTER_MODE
 - **THEN** the pinch is consumed and no click candidate is emitted from it
+
+#### Scenario: Entry pinch held after entry
+
+- **WHEN** the entry pinch remains closed in POINTER_MODE for 700 ms or longer
+- **THEN** no EXIT_POINTER_MODE is emitted; the pinch must be released and re-armed first
 
 #### Scenario: Entry pinch without pointer capability
 
@@ -201,11 +206,11 @@ A pinch confirmed in ACTIVE SHALL emit ENTER_POINTER_MODE and SHALL be consumed.
 
 ### Requirement: Long pinch priority
 
-A pinch held closed for at least 700 ms in POINTER_MODE SHALL emit EXIT_POINTER_MODE, SHALL cancel any pending click, and SHALL suppress the click that would otherwise occur on release.
+A pinch held closed for at least 700 ms in POINTER_MODE SHALL emit EXIT_POINTER_MODE, SHALL cancel any pending click, and SHALL suppress the click that would otherwise occur on release. The entry pinch is exempt until it is released and re-armed.
 
 #### Scenario: Long pinch exits pointer mode
 
-- **WHEN** a pinch remains closed for 700 ms in POINTER_MODE
+- **WHEN** a new pinch remains closed for 700 ms in POINTER_MODE
 - **THEN** EXIT_POINTER_MODE is emitted
 
 #### Scenario: Long pinch suppresses click

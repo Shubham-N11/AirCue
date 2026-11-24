@@ -88,7 +88,7 @@ exits with code 3.
 | Enter pointer mode | Pinch in ACTIVE (the entry pinch is consumed) |
 | Click | Pinch and release in POINTER_MODE |
 | Double-click | Two pinch-release clicks within 350 ms |
-| Leave pointer mode | Hold the pinch for 0.7 s |
+| Leave pointer mode | Release the entry pinch, then hold a new pinch for 0.7 s |
 | Enter / leave scroll mode | Peace sign held 0.25 s |
 | Scroll | Move the hand up or down in SCROLL_MODE |
 | Exit AirCue | Shaka held 1.5 s, or `Ctrl+Alt+Q` |

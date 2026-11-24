@@ -53,6 +53,7 @@ def is_pointer_pose(
     hand: HandRecord,
     min_separation: float = 0.40,
     extended_angle_deg: float = 160.0,
+    require_index: bool = True,
 ) -> bool:
     distance = hand.features.pinch_distance
     if distance is None or distance <= min_separation:
@@ -66,7 +67,7 @@ def is_pointer_pose(
         and middle is False
         and ring is False
         and little is False
-        and _index_points(hand, extended_angle_deg)
+        and (not require_index or _index_points(hand, extended_angle_deg))
     )
 
 

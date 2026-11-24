@@ -82,6 +82,8 @@ class PointerConfig:
     neutral_x: float = _bounded(0.5, minimum=0.0, maximum=1.0)
     neutral_y: float = _bounded(0.5, minimum=0.0, maximum=1.0)
     active_range: float = _bounded(0.4, minimum=0.0, maximum=1.0)
+    # Disable only when a point-at-the-camera finger reads as bent on this machine.
+    require_index_extension: bool = True
 
 
 @dataclass(frozen=True)

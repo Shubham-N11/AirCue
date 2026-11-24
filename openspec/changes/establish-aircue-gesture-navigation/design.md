@@ -97,7 +97,7 @@ This table is the single source of truth. Specs, tests, and implementation must 
 | `PAUSED` | deactivation hotkey | `IDLE` | |
 | `PAUSED` | exit request | `EXITING` | |
 | `PAUSED` | unrecoverable fault | `ERROR` | |
-| `POINTER_MODE` | long pinch >= 700 ms | `ACTIVE` | Cancel pending click |
+| `POINTER_MODE` | new long pinch >= 700 ms | `ACTIVE` | Entry pinch exempt; cancel pending click |
 | `POINTER_MODE` | fist confirmed | `PAUSED` | Cancel pending click |
 | `POINTER_MODE` | presentation focus loss | `PAUSED` | Cancel pending click |
 | `POINTER_MODE` | tracking loss > 1,000 ms | `IDLE` | Cancel pending click |
@@ -221,13 +221,13 @@ GPU acceleration remains optional. The core installation is CPU-only; a GPU depe
 
 ### D9. Pointer pose, pinch geometry, and click arbitration
 
-**Pointer pose:** index finger extended, thumb extended, thumb-tip to index-tip separation greater than 0.40 palm units, middle/ring/pinky curled, and all required landmarks valid above the confidence threshold. The pointer source is the index fingertip. A pointer pose with insufficient separation is not a valid pointer pose; it cannot move the cursor or trigger a mode change.
+**Pointer pose:** index finger extended, thumb extended, thumb-tip to index-tip separation greater than 0.40 palm units, middle/ring/pinky curled, and all required landmarks valid above the confidence threshold. The pointer source is the index fingertip. A pointer pose with insufficient separation is not a valid pointer pose; it cannot move the cursor or trigger a mode change. A per-machine `pointer.require_index_extension: false` option skips the index measurement when a finger pointing at the camera is foreshortened enough to read as bent; the other fingers and separation still gate the pose.
 
 **Pinch cycle:** initiation when thumb-tip to index-tip distance is below 0.22 palm units for 100 ms; release when distance is above 0.32 for 100 ms; neutral re-arm when distance is above 0.40 for 300 ms. The hysteresis band prevents jitter from producing repeated clicks. A pinch is only valid when the required landmarks are present and confident; partial occlusion freezes the pointer and cannot produce a click or mode change.
 
-**Mode entry:** a pinch confirmed in `ACTIVE` enters `POINTER_MODE` and is consumed. It cannot also produce a click. The user must release and re-arm before the first click.
+**Mode entry:** a pinch confirmed in `ACTIVE` enters `POINTER_MODE` and is consumed. It cannot also produce a click or a long-pinch exit. The user must release and re-arm before the first click or exit.
 
-**Long pinch:** a closed pinch held for 700 ms in `POINTER_MODE` emits `EXIT_POINTER_MODE` immediately, cancels any pending click, and suppresses the click that would otherwise occur on release.
+**Long pinch:** a new closed pinch held for 700 ms in `POINTER_MODE` emits `EXIT_POINTER_MODE` immediately, cancels any pending click, and suppresses the click that would otherwise occur on release. The entry pinch is exempt until released and re-armed.
 
 **Click arbitration:** a valid pinch release before the long-pinch threshold creates a `CLICK_CANDIDATE`. The click arbiter holds it for 350 ms:
 

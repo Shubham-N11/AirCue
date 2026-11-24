@@ -1330,6 +1330,7 @@ class AirCueRuntime:
             hand,
             self.config.gestures.pointer_min_separation,
             self.config.gestures.finger_extended_angle_deg,
+            require_index=self.config.pointer.require_index_extension,
         ):
             return None
         tip = self._landmark(hand, INDEX_TIP)
