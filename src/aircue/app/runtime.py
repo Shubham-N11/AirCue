@@ -20,6 +20,7 @@ from aircue.commands.click import ClickController, gate_click
 from aircue.commands.commands import Command
 from aircue.commands.manager import CommandManager
 from aircue.commands.pointer import (
+    PointerRejection,
     PointerSmoother,
     check_pointer_movement,
     map_pointer,
@@ -219,6 +220,8 @@ class AirCueRuntime:
             max_alpha=config.pointer.smoothing_max_alpha,
             max_added_latency_ms=config.pointer.max_added_latency_ms,
         )
+        # A single missed pose frame is detection noise; two in a row is a loss.
+        self._pointer_pose_misses = 0
         self.scroll = ScrollController(
             self.manager,
             dead_zone=config.scroll.dead_zone,
@@ -944,6 +947,7 @@ class AirCueRuntime:
         if report.output_frozen:
             self.clicks.cancel()
             self.pointer.invalidate()
+            self._pointer_pose_misses = 0
             self.scroll.reset()
         if report.trigger is not None:
             self._transition(report.trigger, now_ns, reason=report.status.value)
@@ -962,8 +966,15 @@ class AirCueRuntime:
             click_pending=self.clicks.pending,
         )
         if not decision.allowed:
+            if decision.rejection is PointerRejection.POSE:
+                self._pointer_pose_misses += 1
+                if self._pointer_pose_misses < 2:
+                    return
+            else:
+                self._pointer_pose_misses = 0
             self.pointer.invalidate()
             return
+        self._pointer_pose_misses = 0
         smoothed = self.pointer.update(point, sample.timestamp_ns)
         if smoothed is None:
             return
@@ -1274,6 +1285,8 @@ class AirCueRuntime:
         if record.resulting is not InteractionState.POINTER_MODE:
             self.clicks.cancel()
             self.pointer.invalidate()
+        else:
+            self._pointer_pose_misses = 0
         if record.resulting is not InteractionState.SCROLL_MODE:
             self.scroll.reset()
         if record.resulting is InteractionState.EXITING:

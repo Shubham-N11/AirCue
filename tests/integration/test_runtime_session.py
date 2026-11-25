@@ -427,6 +427,36 @@ def test_pointer_mode_moves_the_cursor_on_the_identified_monitor() -> None:
         )
 
 
+def test_a_single_invalid_pointer_frame_does_not_freeze_the_cursor() -> None:
+    with session() as (runtime, adapter, clock, tracker):
+        activate(runtime, 100)
+        runtime.handle_event(
+            event(GestureAction.ENTER_POINTER_MODE, 200, Gesture.PINCH)
+        )
+
+        tracker.observations = (pointer_observation(0.45, 0.30),)
+        runtime.process_frame(frame(300, 1))
+        runtime.tick(at(clock, 300))
+        wait_for(
+            lambda: adapter.executed == [PointerMove(720, 0)],
+            "the first pointer move",
+        )
+
+        tracker.observations = (fist_observation(),)
+        runtime.process_frame(frame(400, 2))
+        runtime.tick(at(clock, 400))
+
+        tracker.observations = (pointer_observation(0.55, 0.30),)
+        runtime.process_frame(frame(500, 3))
+        runtime.tick(at(clock, 500))
+        wait_for(
+            lambda: len(adapter.executed) == 2
+            and isinstance(adapter.executed[-1], PointerMove)
+            and adapter.executed[-1].x > 800,
+            "the cursor resumes after one invalid frame",
+        )
+
+
 def test_single_click_waits_for_the_double_click_window() -> None:
     with session() as (runtime, adapter, clock, _tracker):
         activate(runtime, 100)
