@@ -254,7 +254,7 @@ This adds up to 350 ms of arbitration latency to every single click, on top of t
 | Pinch initiation / release / re-arm | below 0.22 / above 0.32 / above 0.40 palm units for 100 ms / 100 ms / 300 ms |
 | Long pinch | 700 ms in `POINTER_MODE` |
 | Double-click window | 350 ms |
-| Pointer dead zone | 0.01 normalized units |
+| Pointer dead zone | 0.01 normalized units over a 200 ms window |
 | Pointer smoothing | adaptive EMA, alpha 0.20-0.45, max added latency 40 ms |
 | Scroll dead zone | 0.05 normalized units; max 10 wheel notches/s |
 | Tracking loss | freeze output immediately; no command from the gap after 300 ms; `IDLE` after 1,000 ms |

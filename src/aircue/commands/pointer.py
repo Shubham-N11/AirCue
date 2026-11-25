@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from collections import deque
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -13,6 +14,8 @@ from aircue.state.states import InteractionState
 
 # Normalized units per second that count as a deliberate fast hand movement.
 _FAST_SPEED = 1.5
+# Movement is judged over this window so a slow hand tracks without stepping.
+_DEAD_ZONE_WINDOW_NS = 200 * 1_000_000
 
 
 def map_pointer(
@@ -107,9 +110,11 @@ class PointerSmoother:
 
     Slow movement is smoothed at ``min_alpha``; a fast sweep approaches
     ``max_alpha`` so the cursor stays responsive. Movement below ``dead_zone``
-    is ignored, which suppresses stationary jitter. After invalidation the last
-    output is held, and the first valid sample becomes a new relative anchor so
-    the cursor resumes from the held position instead of teleporting.
+    across a 200 ms window is ignored, which suppresses stationary jitter
+    without stepping: once the hand moves, every frame updates. After
+    invalidation the last output is held, and the first valid sample becomes a
+    new relative anchor so the cursor resumes from the held position instead of
+    teleporting.
     """
 
     def __init__(
@@ -131,6 +136,7 @@ class PointerSmoother:
         self._last_ns: int | None = None
         self._offset = (0.0, 0.0)
         self._frozen = False
+        self._history: deque[tuple[int, tuple[float, float]]] = deque()
 
     @property
     def position(self) -> tuple[float, float] | None:
@@ -141,6 +147,7 @@ class PointerSmoother:
         self._frozen = True
         self._last_raw = None
         self._last_ns = None
+        self._history.clear()
 
     def update(
         self, point: tuple[float, float] | None, timestamp_ns: int
@@ -154,6 +161,8 @@ class PointerSmoother:
             self._last_raw = point
             self._last_ns = timestamp_ns
             self._frozen = False
+            self._history.clear()
+            self._history.append((timestamp_ns, point))
             return point
         if self._frozen:
             self._offset = (
@@ -163,14 +172,24 @@ class PointerSmoother:
             self._last_raw = point
             self._last_ns = timestamp_ns
             self._frozen = False
+            self._history.clear()
+            self._history.append((timestamp_ns, point))
             return self._position
 
         assert self._last_raw is not None and self._last_ns is not None
-        moved = math.dist(point, self._last_raw)
         adjusted = (point[0] + self._offset[0], point[1] + self._offset[1])
-        if moved < self._dead_zone and math.dist(adjusted, self._position) < self._dead_zone:
+        self._history.append((timestamp_ns, point))
+        cutoff = timestamp_ns - _DEAD_ZONE_WINDOW_NS
+        while len(self._history) > 1 and self._history[0][0] < cutoff:
+            self._history.popleft()
+        if (
+            math.dist(point, self._history[0][1]) < self._dead_zone
+            and math.dist(adjusted, self._position) < self._dead_zone
+        ):
+            self._last_raw = point
             self._last_ns = timestamp_ns
             return self._position
+        moved = math.dist(point, self._last_raw)
         elapsed_ns = max(timestamp_ns - self._last_ns, 1)
         speed = moved / (elapsed_ns / 1_000_000_000)
         alpha = self._min_alpha + (self._max_alpha - self._min_alpha) * min(

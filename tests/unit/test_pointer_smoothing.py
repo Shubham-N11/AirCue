@@ -77,6 +77,25 @@ def test_a_slow_drift_accumulates_until_it_crosses_the_dead_zone() -> None:
     assert sample(smoother, (0.512, 0.5), 2) != (0.5, 0.5)
 
 
+def test_slow_movement_updates_every_frame_instead_of_stepping() -> None:
+    smoother = PointerSmoother(dead_zone=0.01)
+    sample(smoother, (0.5, 0.5), 0)
+
+    outputs = [
+        sample(smoother, (0.5 + 0.003 * frame, 0.5), frame)
+        for frame in range(1, 31)
+    ]
+    xs = [output[0] for output in outputs if output is not None]
+
+    changes = sum(
+        1
+        for first, second in zip(xs, xs[1:], strict=False)
+        if second > first + 1e-9
+    )
+    assert changes >= 25
+    assert xs[-1] > 0.5 + 0.07
+
+
 def test_invalidation_freezes_the_last_position() -> None:
     smoother = PointerSmoother()
     sample(smoother, (0.25, 0.75), 0)
