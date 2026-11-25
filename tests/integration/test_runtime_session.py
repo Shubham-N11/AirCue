@@ -56,7 +56,7 @@ from aircue.vision.types import (
     THUMB_TIP,
     HandObservation,
 )
-from tests.fixtures.landmarks import BASE_POSE, make_landmarks
+from tests.fixtures.landmarks import BASE_POSE, make_landmarks, make_observation
 
 S = InteractionState
 MS = 1_000_000
@@ -365,7 +365,11 @@ def curled_tip(mcp: int, pip: int, length: float = 0.08) -> tuple[float, float, 
 
 
 def pointer_observation(
-    x: float = 0.45, y: float = 0.30, *, confidence: float = 0.9
+    x: float = 0.45,
+    y: float = 0.30,
+    *,
+    confidence: float = 0.9,
+    tip_confidence: float | None = None,
 ) -> HandObservation:
     mcp_x, mcp_y, _ = BASE_POSE[INDEX_MCP]
     dx, dy = x - mcp_x, y - mcp_y
@@ -375,7 +379,7 @@ def pointer_observation(
         THUMB_IP: (0.40, 0.55, 0.0, confidence),
         THUMB_TIP: (0.4727, 0.4227, 0.0, confidence),
         INDEX_PIP: index_pip,
-        INDEX_TIP: (x, y, 0.0, confidence),
+        INDEX_TIP: (x, y, 0.0, confidence if tip_confidence is None else tip_confidence),
         MIDDLE_TIP: curled_tip(MIDDLE_MCP, MIDDLE_PIP),
         RING_TIP: curled_tip(13, RING_PIP),
         PINKY_TIP: curled_tip(17, PINKY_PIP),
@@ -417,17 +421,18 @@ def test_pointer_mode_moves_the_cursor_on_the_identified_monitor() -> None:
         )
         assert runtime.state is S.POINTER_MODE
 
-        tracker.observations = (pointer_observation(0.5, 0.3),)
+        # Image x 0.6 is the user's left after the camera view is mirrored.
+        tracker.observations = (pointer_observation(0.6, 0.3),)
         runtime.process_frame(frame(300, 1))
         runtime.tick(at(clock, 300))
 
         wait_for(
-            lambda: adapter.executed == [PointerMove(960, 0)],
-            "one pointer move on the slideshow monitor",
+            lambda: adapter.executed == [PointerMove(480, 0)],
+            "one mirrored pointer move on the slideshow monitor",
         )
 
 
-def test_a_single_invalid_pointer_frame_does_not_freeze_the_cursor() -> None:
+def test_pointer_keeps_tracking_after_the_pose_changes() -> None:
     with session() as (runtime, adapter, clock, tracker):
         activate(runtime, 100)
         runtime.handle_event(
@@ -438,22 +443,51 @@ def test_a_single_invalid_pointer_frame_does_not_freeze_the_cursor() -> None:
         runtime.process_frame(frame(300, 1))
         runtime.tick(at(clock, 300))
         wait_for(
-            lambda: adapter.executed == [PointerMove(720, 0)],
+            lambda: adapter.executed == [PointerMove(1200, 0)],
+            "the acquired pointer position",
+        )
+
+        # An open hand is not the pointer pose, but the acquired cursor follows it.
+        tracker.observations = (
+            make_observation({INDEX_TIP: (0.65, 0.30, 0.0, 0.9)}),
+        )
+        runtime.process_frame(frame(400, 2))
+        runtime.tick(at(clock, 400))
+        wait_for(
+            lambda: len(adapter.executed) == 2
+            and isinstance(adapter.executed[-1], PointerMove)
+            and adapter.executed[-1].x < 1200,
+            "the cursor follows the hand after the pose changes",
+        )
+
+
+def test_a_single_invalid_index_tip_does_not_freeze_the_cursor() -> None:
+    with session() as (runtime, adapter, clock, tracker):
+        activate(runtime, 100)
+        runtime.handle_event(
+            event(GestureAction.ENTER_POINTER_MODE, 200, Gesture.PINCH)
+        )
+
+        tracker.observations = (pointer_observation(0.45, 0.30),)
+        runtime.process_frame(frame(300, 1))
+        runtime.tick(at(clock, 300))
+        wait_for(
+            lambda: adapter.executed == [PointerMove(1200, 0)],
             "the first pointer move",
         )
 
-        tracker.observations = (fist_observation(),)
+        tracker.observations = (pointer_observation(0.45, 0.30, tip_confidence=0.1),)
         runtime.process_frame(frame(400, 2))
         runtime.tick(at(clock, 400))
 
-        tracker.observations = (pointer_observation(0.55, 0.30),)
+        tracker.observations = (pointer_observation(0.65, 0.30),)
         runtime.process_frame(frame(500, 3))
         runtime.tick(at(clock, 500))
         wait_for(
             lambda: len(adapter.executed) == 2
             and isinstance(adapter.executed[-1], PointerMove)
-            and adapter.executed[-1].x > 800,
-            "the cursor resumes after one invalid frame",
+            and adapter.executed[-1].x < 1200,
+            "the cursor resumes after one invalid index tip",
         )
 
 

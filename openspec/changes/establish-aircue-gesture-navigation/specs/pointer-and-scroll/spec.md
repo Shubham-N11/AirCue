@@ -8,7 +8,7 @@ Map tracked hand movement into stable cursor motion, deliberate click semantics,
 
 ### Requirement: Pointer coordinate mapping
 
-While in POINTER_MODE, the system SHALL map the valid pointer source's normalized position to the bounds of the monitor containing the identified slideshow window, preserving aspect ratio and applying a configurable sensitivity. It SHALL NOT default to the primary monitor when the slideshow is elsewhere.
+While in POINTER_MODE, the system SHALL map the valid pointer source's normalized position to the bounds of the monitor containing the identified slideshow window, preserving aspect ratio and applying a configurable sensitivity. The horizontal axis SHALL be mirrored to the user's left-to-right view. It SHALL NOT default to the primary monitor when the slideshow is elsewhere.
 
 #### Scenario: Extended-display slideshow
 
@@ -50,7 +50,7 @@ The system SHALL apply adaptive smoothing and a configurable dead zone that redu
 
 ### Requirement: Pointer freeze on loss
 
-When the pointer source is lost or invalid, the system SHALL freeze the cursor at its last valid position and SHALL resume from that position without a jump when tracking returns and gestures re-arm.
+When the pointer source is lost or invalid for two consecutive frames, the system SHALL freeze the cursor at its last valid position and SHALL resume from that position without a jump when tracking returns and gestures re-arm. A single frame with an invalid index fingertip is detection noise and SHALL NOT freeze the cursor.
 
 #### Scenario: Temporary pointer loss
 
@@ -64,7 +64,7 @@ When the pointer source is lost or invalid, the system SHALL freeze the cursor a
 
 ### Requirement: Pointer movement preconditions
 
-Pointer movement SHALL be emitted only in POINTER_MODE, with a valid pointer pose, valid target capability, no closed pinch, and no pending click. Pointer movement alone SHALL NOT produce a click, mode change, or scroll.
+Pointer movement SHALL be emitted only in POINTER_MODE, after the pointer pose has acquired tracking in that visit, with a valid index-fingertip landmark, a valid target capability, no closed pinch, and no pending click. Once acquired, a change in finger pose alone SHALL NOT stop pointer movement. Pointer movement alone SHALL NOT produce a click, mode change, or scroll.
 
 #### Scenario: Valid movement
 

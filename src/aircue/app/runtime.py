@@ -32,6 +32,7 @@ from aircue.diagnostics.session_log import record_event
 from aircue.dispatch.errors import apply_error
 from aircue.dispatch.worker import CommandWorker, DispatchOutcome, DispatchStatus
 from aircue.gestures.classifiers import is_pointer_pose
+from aircue.gestures.geometry import to_user_perspective_x
 from aircue.gestures.recognizer import GestureRecognizer
 from aircue.gestures.semantic import GestureAction, SemanticEvent
 from aircue.gestures.vocabulary import Gesture
@@ -222,6 +223,8 @@ class AirCueRuntime:
         )
         # A single missed pose frame is detection noise; two in a row is a loss.
         self._pointer_pose_misses = 0
+        # The pose acquires tracking; pose changes alone do not stop it.
+        self._pointer_tracking = False
         self.scroll = ScrollController(
             self.manager,
             dead_zone=config.scroll.dead_zone,
@@ -1285,8 +1288,10 @@ class AirCueRuntime:
         if record.resulting is not InteractionState.POINTER_MODE:
             self.clicks.cancel()
             self.pointer.invalidate()
+            self._pointer_tracking = False
         else:
             self._pointer_pose_misses = 0
+            self._pointer_tracking = False
         if record.resulting is not InteractionState.SCROLL_MODE:
             self.scroll.reset()
         if record.resulting is InteractionState.EXITING:
@@ -1339,15 +1344,19 @@ class AirCueRuntime:
         return hand.landmarks[index]
 
     def _pointer_point(self, hand: HandRecord | None) -> tuple[float, float] | None:
-        if hand is None or not is_pointer_pose(
-            hand,
-            self.config.gestures.pointer_min_separation,
-            self.config.gestures.finger_extended_angle_deg,
-            require_index=self.config.pointer.require_index_extension,
-        ):
-            return None
         tip = self._landmark(hand, INDEX_TIP)
-        return None if tip is None else (tip.x, tip.y)
+        if tip is None:
+            return None
+        if not self._pointer_tracking:
+            if hand is None or not is_pointer_pose(
+                hand,
+                self.config.gestures.pointer_min_separation,
+                self.config.gestures.finger_extended_angle_deg,
+                require_index=self.config.pointer.require_index_extension,
+            ):
+                return None
+            self._pointer_tracking = True
+        return (to_user_perspective_x(tip.x), tip.y)
 
     def _hand_y(self, hand: HandRecord | None) -> float | None:
         for index in (INDEX_TIP, WRIST):

@@ -163,7 +163,7 @@ A pinch SHALL be initiated when the thumb-tip to index-tip distance is below 0.2
 
 ### Requirement: Pointer pose geometry
 
-The pointer pose SHALL require an extended index finger, an extended thumb, thumb-tip to index-tip separation above 0.40 palm units, curled middle, ring, and little fingers, and valid confident landmarks. The pointer source SHALL be the index fingertip.
+The pointer pose SHALL require an extended index finger, an extended thumb, thumb-tip to index-tip separation above 0.40 palm units, curled middle, ring, and little fingers, and valid confident landmarks. The pointer source SHALL be the index fingertip. The pose acquires pointer tracking for the current POINTER_MODE visit.
 
 #### Scenario: Valid pointer pose
 
@@ -234,7 +234,7 @@ In POINTER_MODE, a valid pinch release before the long-pinch threshold SHALL emi
 
 ### Requirement: Pointer position updates
 
-POINTER_POSITION updates SHALL be emitted only in POINTER_MODE when the pointer pose is valid, no pinch is closed, and no click is pending. Pointer movement alone SHALL NOT emit clicks or mode changes.
+POINTER_POSITION updates SHALL be emitted only in POINTER_MODE after the pointer pose has acquired tracking in that visit, when the index fingertip landmark is valid, no pinch is closed, and no click is pending. Once acquired, a change in finger pose alone SHALL NOT stop pointer updates. Pointer movement alone SHALL NOT emit clicks or mode changes.
 
 #### Scenario: Pointer movement
 
