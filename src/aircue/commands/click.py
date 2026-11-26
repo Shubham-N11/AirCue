@@ -30,7 +30,7 @@ class ClickArbiter:
     single click dispatches and the new candidate starts a fresh window.
     """
 
-    def __init__(self, *, double_click_window_ms: int = 600) -> None:
+    def __init__(self, *, double_click_window_ms: int = 950) -> None:
         if double_click_window_ms <= 0:
             raise ValueError("double_click_window_ms must be positive")
         self._window_ns = double_click_window_ms * 1_000_000
@@ -85,7 +85,7 @@ class ClickController:
     """
 
     def __init__(
-        self, machine: StateMachine, *, double_click_window_ms: int = 600
+        self, machine: StateMachine, *, double_click_window_ms: int = 950
     ) -> None:
         self._machine = machine
         self._arbiter = ClickArbiter(double_click_window_ms=double_click_window_ms)

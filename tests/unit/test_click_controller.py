@@ -11,7 +11,7 @@ from aircue.state.states import InteractionState
 from aircue.state.transitions import TransitionTrigger
 
 MS = 1_000_000
-WINDOW = 600
+WINDOW = 950
 
 
 def event(

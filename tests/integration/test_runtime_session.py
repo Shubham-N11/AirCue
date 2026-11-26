@@ -504,7 +504,7 @@ def test_single_click_waits_for_the_double_click_window() -> None:
         runtime.tick(at(clock, 600))
         assert adapter.executed == []
 
-        runtime.tick(at(clock, 901))
+        runtime.tick(at(clock, 1251))
         wait_for(lambda: adapter.executed == [Click()], "the pending single click")
 
 
@@ -943,13 +943,13 @@ def test_single_click_metrics_include_confirmation_and_pending_window() -> None:
             timings=FrameTimings(capture_ts_ns=300 * MS),
         )
 
-        runtime.tick(at(clock, 900))
+        runtime.tick(at(clock, 1250))
         wait_for(lambda: adapter.executed == [Click()], "the pending single click")
-        runtime.tick(at(clock, 900))
+        runtime.tick(at(clock, 1250))
 
-        assert runtime.metrics.values("click.pipeline") == (700 * MS,)
-        assert runtime.metrics.values("click.gesture_response") == (700 * MS,)
-        assert runtime.metrics.values("click.capture_to_action") == (600 * MS,)
+        assert runtime.metrics.values("click.pipeline") == (1_050 * MS,)
+        assert runtime.metrics.values("click.gesture_response") == (1_050 * MS,)
+        assert runtime.metrics.values("click.capture_to_action") == (950 * MS,)
         assert runtime.metrics.values("click.dispatch") == (0,)
 
 

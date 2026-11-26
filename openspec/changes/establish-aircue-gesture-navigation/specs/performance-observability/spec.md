@@ -50,7 +50,7 @@ Gesture response latency SHALL be measured from the first frame matching the ges
 #### Scenario: Click response
 
 - **WHEN** a single click is dispatched after the pending window
-- **THEN** its gesture response latency includes the 100 ms release confirmation and the 600 ms pending-click window
+- **THEN** its gesture response latency includes the 100 ms release confirmation and the 950 ms pending-click window
 
 #### Scenario: Exit response
 
@@ -100,7 +100,7 @@ Actions with no intentional recognition delay SHALL be compared against proposed
 
 ### Requirement: Gesture response target formula
 
-Discrete gesture targets SHALL be the base target plus the configured confirmation window and intentional arbitration or hold delay. Single click adds the 100 ms release confirmation and the 600 ms pending window; exit adds the 1,500 ms hold window. Double-click SHALL be reported without a fixed target until calibration.
+Discrete gesture targets SHALL be the base target plus the configured confirmation window and intentional arbitration or hold delay. Single click adds the 100 ms release confirmation and the 950 ms pending window; exit adds the 1,500 ms hold window. Double-click SHALL be reported without a fixed target until calibration.
 
 #### Scenario: Static gesture target
 
@@ -109,7 +109,7 @@ Discrete gesture targets SHALL be the base target plus the configured confirmati
 
 #### Scenario: Single-click target
 
-- **WHEN** a single click has a 100 ms release confirmation, a 600 ms pending window, and a 100 ms base target
+- **WHEN** a single click has a 100 ms release confirmation, a 950 ms pending window, and a 100 ms base target
 - **THEN** its proposed baseline p50 target is 550 ms
 
 #### Scenario: Double-click reporting
