@@ -9,7 +9,7 @@ from aircue.presentation.target import TargetKind, capabilities_for
 from aircue.state.states import InteractionState
 
 MS = 1_000_000
-WINDOW = 350
+WINDOW = 600
 
 
 def test_one_candidate_waits_for_the_window() -> None:

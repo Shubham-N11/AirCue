@@ -88,16 +88,16 @@ Pointer movement SHALL be emitted only in POINTER_MODE, after the pointer pose h
 
 ### Requirement: Click arbitration
 
-A valid pinch release in POINTER_MODE SHALL create a pending single click and start a 350 ms double-click window. A second valid candidate within the window SHALL dispatch one double-click immediately and cancel the pending single click; otherwise the single click SHALL dispatch when the window expires. This intentionally delays single clicks by up to 350 ms after the 100 ms release confirmation.
+A valid pinch release in POINTER_MODE SHALL create a pending single click and start a 600 ms double-click window. A second valid candidate within the window SHALL dispatch one double-click immediately and cancel the pending single click; otherwise the single click SHALL dispatch when the window expires. This intentionally delays single clicks by up to 600 ms after the 100 ms release confirmation.
 
 #### Scenario: Single click after window
 
-- **WHEN** one click candidate occurs and no second candidate arrives within 350 ms
+- **WHEN** one click candidate occurs and no second candidate arrives within 600 ms
 - **THEN** exactly one single click is dispatched at window expiry
 
 #### Scenario: Double click within window
 
-- **WHEN** a second click candidate arrives within 350 ms
+- **WHEN** a second click candidate arrives within 600 ms
 - **THEN** exactly one double-click is dispatched immediately and the pending single click is canceled
 
 #### Scenario: Pointer stays frozen

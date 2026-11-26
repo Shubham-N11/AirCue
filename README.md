@@ -87,13 +87,13 @@ exits with code 3.
 | Next / previous slide | Rotate an open palm clockwise / counterclockwise |
 | Enter pointer mode | Pinch in ACTIVE (the entry pinch is consumed) |
 | Click | Pinch and release in POINTER_MODE |
-| Double-click | Two pinch-release clicks within 350 ms |
+| Double-click | Two pinch-release clicks within 600 ms |
 | Leave pointer mode | Release the entry pinch, then hold a new pinch for 0.7 s |
 | Enter / leave scroll mode | Peace sign held 0.25 s |
 | Scroll | Move the hand up or down in SCROLL_MODE |
 | Exit AirCue | Shaka held 1.5 s, or `Ctrl+Alt+Q` |
 
-A single click is intentionally held for the 350 ms double-click window before
+A single click is intentionally held for the 600 ms double-click window before
 it is sent. Pointer, click, and scroll are unavailable in PowerPoint's Presenter
 View; navigation still works there. Edit mode and unknown targets are refused.
 

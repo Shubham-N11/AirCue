@@ -186,7 +186,7 @@ def test_a_single_click_reaches_the_adapter_once() -> None:
     controller = ClickController(machine)
 
     controller.on_event(candidate(0))
-    update = controller.advance(350 * MS)
+    update = controller.advance(600 * MS)
     assert update.dispatch is ClickDispatch.SINGLE
     pipeline.click(update.dispatch)
 

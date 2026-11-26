@@ -220,7 +220,7 @@ A pinch held closed for at least 700 ms in POINTER_MODE SHALL emit EXIT_POINTER_
 
 ### Requirement: Click candidate emission
 
-In POINTER_MODE, a valid pinch release before the long-pinch threshold SHALL emit CLICK_CANDIDATE rather than CLICK. The click candidate's onset SHALL be the first frame of the release predicate, not the pinch closure. The click arbiter SHALL treat a second CLICK_CANDIDATE within the 350 ms double-click window as a double-click; otherwise it emits a single click after the window expires.
+In POINTER_MODE, a valid pinch release before the long-pinch threshold SHALL emit CLICK_CANDIDATE rather than CLICK. The click candidate's onset SHALL be the first frame of the release predicate, not the pinch closure. The click arbiter SHALL treat a second CLICK_CANDIDATE within the 600 ms double-click window as a double-click; otherwise it emits a single click after the window expires.
 
 #### Scenario: Single click candidate
 
@@ -229,7 +229,7 @@ In POINTER_MODE, a valid pinch release before the long-pinch threshold SHALL emi
 
 #### Scenario: Double click
 
-- **WHEN** two CLICK_CANDIDATE events occur within the 350 ms window
+- **WHEN** two CLICK_CANDIDATE events occur within the 600 ms window
 - **THEN** the arbiter emits one DOUBLE_CLICK and cancels the pending single click
 
 ### Requirement: Pointer position updates
