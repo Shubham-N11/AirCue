@@ -40,7 +40,7 @@ Command dispatch latency SHALL be measured from command enqueue to adapter ackno
 
 ### Requirement: Gesture response latency
 
-Gesture response latency SHALL be measured from the first frame matching the gesture onset predicate to action completion. Action completion is adapter acknowledgement for presentation commands, the accepted state transition for state-only actions, and entering EXITING for exit. It SHALL include temporal confirmation, click arbitration, and every other intentional recognition or hold delay.
+Gesture response latency SHALL be measured from the first frame matching the gesture onset predicate to action completion. Action completion is adapter acknowledgement for presentation commands, the accepted state transition for state-only actions, and entering EXITING for exit. It SHALL include temporal confirmation and every other intentional recognition or hold delay.
 
 #### Scenario: Static gesture response
 
@@ -49,8 +49,8 @@ Gesture response latency SHALL be measured from the first frame matching the ges
 
 #### Scenario: Click response
 
-- **WHEN** a single click is dispatched after the pending window
-- **THEN** its gesture response latency includes the 100 ms release confirmation and the 950 ms pending-click window
+- **WHEN** a single click is dispatched after release confirmation
+- **THEN** its gesture response latency includes the 100 ms release confirmation
 
 #### Scenario: Exit response
 
@@ -100,7 +100,7 @@ Actions with no intentional recognition delay SHALL be compared against proposed
 
 ### Requirement: Gesture response target formula
 
-Discrete gesture targets SHALL be the base target plus the configured confirmation window and intentional arbitration or hold delay. Single click adds the 100 ms release confirmation and the 950 ms pending window; exit adds the 1,500 ms hold window. Double-click SHALL be reported without a fixed target until calibration.
+Discrete gesture targets SHALL be the base target plus the configured confirmation window and intentional hold delay. Single click adds the 100 ms release confirmation; exit adds the 1,500 ms hold window. Double-click is deferred for this version and has no latency target.
 
 #### Scenario: Static gesture target
 
@@ -109,13 +109,13 @@ Discrete gesture targets SHALL be the base target plus the configured confirmati
 
 #### Scenario: Single-click target
 
-- **WHEN** a single click has a 100 ms release confirmation, a 950 ms pending window, and a 100 ms base target
-- **THEN** its proposed baseline p50 target is 550 ms
+- **WHEN** a single click has a 100 ms release confirmation and a 100 ms base target
+- **THEN** its proposed baseline p50 target is 200 ms
 
-#### Scenario: Double-click reporting
+#### Scenario: Double-click deferred
 
-- **WHEN** a double-click response is measured
-- **THEN** it is reported separately without claiming a fixed target
+- **WHEN** double-click is requested
+- **THEN** the report states that it is not available in this version rather than claiming a latency
 
 ### Requirement: Recognition compute budget
 

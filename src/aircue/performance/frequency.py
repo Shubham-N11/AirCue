@@ -1,8 +1,8 @@
 """Adaptive processed-frame rate within profile bounds (design.md D8).
 
 Frequency changes use recognition compute latency, queue depth, and CPU
-pressure. The intentional click window is never an input, so arbitration
-delays cannot be mistaken for overload.
+pressure. Click latency is never an input, so deliberate click delays cannot
+be mistaken for overload.
 """
 
 from __future__ import annotations

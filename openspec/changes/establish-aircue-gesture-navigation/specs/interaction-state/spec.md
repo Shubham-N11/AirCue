@@ -170,7 +170,7 @@ ACTIVE, POINTER_MODE, and SCROLL_MODE SHALL be mutually exclusive. POINTER_MODE 
 #### Scenario: Exit pointer mode
 
 - **WHEN** a long pinch is confirmed while POINTER_MODE
-- **THEN** the application enters ACTIVE and cancels any pending click
+- **THEN** the application enters ACTIVE and its release produces no click
 
 #### Scenario: Exit scroll mode
 
@@ -179,12 +179,12 @@ ACTIVE, POINTER_MODE, and SCROLL_MODE SHALL be mutually exclusive. POINTER_MODE 
 
 ### Requirement: Pause semantics
 
-PAUSED SHALL suspend all command processing except resume, exit, and keyboard fallback. A thumbs-up SHALL resume to ACTIVE, never to the previously active mode. Pause SHALL cancel pending clicks and commands.
+PAUSED SHALL suspend all command processing except resume, exit, and keyboard fallback. A thumbs-up SHALL resume to ACTIVE, never to the previously active mode. Pause SHALL cancel pending commands.
 
 #### Scenario: Pause from pointer mode
 
 - **WHEN** a fist is confirmed in POINTER_MODE
-- **THEN** the application enters PAUSED, cancels the pending click, and stops pointer output
+- **THEN** the application enters PAUSED, cancels pending commands, and stops pointer output
 
 #### Scenario: Resume
 
@@ -193,7 +193,7 @@ PAUSED SHALL suspend all command processing except resume, exit, and keyboard fa
 
 ### Requirement: Gesture priority
 
-The application SHALL resolve simultaneous events in this order: exit, pause, resume or activation, mode exit, mode entry, slide navigation, click or double-click, scroll, pointer movement.
+The application SHALL resolve simultaneous events in this order: exit, pause, resume or activation, mode exit, mode entry, slide navigation, click, scroll, pointer movement.
 
 #### Scenario: Exit outranks all
 
@@ -208,7 +208,7 @@ The application SHALL resolve simultaneous events in this order: exit, pause, re
 #### Scenario: Click outranks pointer movement
 
 - **WHEN** a click candidate and pointer movement are pending in the same processing window
-- **THEN** the click is arbitrated and pointer movement is suppressed for that window
+- **THEN** the click is dispatched and pointer movement is suppressed for that frame
 
 ### Requirement: Command gating
 
@@ -231,17 +231,17 @@ Every command SHALL be validated against the current state and target capabiliti
 
 ### Requirement: State generation and stale work
 
-Every accepted state transition SHALL increment a state generation. Pending commands and click candidates from an older generation SHALL be canceled before dispatch.
+Every accepted state transition SHALL increment a state generation. Pending commands from an older generation SHALL be canceled before dispatch.
 
 #### Scenario: Pause invalidates pending commands
 
 - **WHEN** the application transitions from ACTIVE to PAUSED
-- **THEN** all pending commands and click candidates from the ACTIVE generation are canceled
+- **THEN** all pending commands from the ACTIVE generation are canceled
 
-#### Scenario: Mode exit invalidates pending clicks
+#### Scenario: Mode exit invalidates pending work
 
 - **WHEN** POINTER_MODE exits to ACTIVE
-- **THEN** any pending single or double click from that pointer-mode generation is canceled
+- **THEN** pending pointer output from that pointer-mode generation is stopped
 
 ### Requirement: Exit confirmation and shutdown
 

@@ -212,9 +212,7 @@ class AirCueRuntime:
             config.hotkeys, key_down or CtypesKeyState().pressed
         )
         self.recognizer = GestureRecognizer(config)
-        self.clicks = ClickController(
-            self.machine, double_click_window_ms=config.timing.double_click_window_ms
-        )
+        self.clicks = ClickController(self.machine)
         self.pointer = PointerSmoother(
             dead_zone=config.pointer.dead_zone,
             min_alpha=config.pointer.smoothing_min_alpha,
@@ -659,7 +657,6 @@ class AirCueRuntime:
             self._observe_hand(sample, now)
         self._emit_pointer(sample)
         self._emit_scroll(sample)
-        self._expire_click(now)
         self._update_target(now)
         self._check_camera(now)
         self._check_resources(now)
@@ -876,9 +873,8 @@ class AirCueRuntime:
     def _click(
         self, event: SemanticEvent, timings: FrameTimings | None
     ) -> TransitionRecord | None:
-        update = self.clicks.on_event(event, timings=timings)
+        update = self.clicks.on_event(event)
         if update.dispatch is not None:
-            origin = update.origin
             snapshot = self._snapshot(event.timestamp_ns)
             decision = gate_click(
                 self.manager,
@@ -891,8 +887,8 @@ class AirCueRuntime:
                 self._submit(
                     decision.payload,
                     event.timestamp_ns,
-                    timings if origin is None else origin.timings,
-                    onset_ns=event.onset_ns if origin is None else origin.event.onset_ns,
+                    timings,
+                    onset_ns=event.onset_ns,
                 )
             else:
                 logger.info("click rejected: %s", decision.reason)
@@ -948,7 +944,6 @@ class AirCueRuntime:
             first_absence_ns=sample.absent_since_ns,
         )
         if report.output_frozen:
-            self.clicks.cancel()
             self.pointer.invalidate()
             self._pointer_pose_misses = 0
             self.scroll.reset()
@@ -966,7 +961,6 @@ class AirCueRuntime:
             snapshot.capabilities,
             pointer_valid=point is not None,
             pinch_closed=self.recognizer.pinch_closed,
-            click_pending=self.clicks.pending,
         )
         if not decision.allowed:
             if decision.rejection is PointerRejection.POSE:
@@ -1017,29 +1011,6 @@ class AirCueRuntime:
                 sample.timings,
                 onset_ns=sample.timestamp_ns,
             )
-
-    def _expire_click(self, now_ns: int) -> None:
-        update = self.clicks.advance(now_ns)
-        if update.dispatch is None:
-            return
-        origin = update.origin
-        snapshot = self._snapshot(now_ns)
-        decision = gate_click(
-            self.manager,
-            update.dispatch,
-            self.state,
-            snapshot.capabilities,
-            foreground=self._foreground(snapshot),
-        )
-        if decision.payload is not None:
-            self._submit(
-                decision.payload,
-                now_ns,
-                None if origin is None else origin.timings,
-                onset_ns=None if origin is None else origin.event.onset_ns,
-            )
-        else:
-            logger.info("click rejected: %s", decision.reason)
 
     def _drain_events(self) -> None:
         while True:
@@ -1286,7 +1257,6 @@ class AirCueRuntime:
             return
         self.feedback.transition(record)
         if record.resulting is not InteractionState.POINTER_MODE:
-            self.clicks.cancel()
             self.pointer.invalidate()
             self._pointer_tracking = False
         else:

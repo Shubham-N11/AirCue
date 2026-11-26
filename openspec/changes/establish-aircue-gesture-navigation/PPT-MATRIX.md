@@ -48,8 +48,8 @@ window class, title, foreground status, and monitor bounds.
 6. Perform previous-slide once. Expect exactly one slide back.
 7. Enter POINTER_MODE. Move the hand across the frame. Expect the cursor on the
    slideshow monitor only.
-8. Click once. Expect one left click. Double-click. Expect one double-click and
-   no extra single click.
+8. Click once. Expect one left click. Each pinch release is one click;
+   double-click is deferred in this version.
 9. Scroll up and down. Expect wheel movement in the requested direction only.
 
 ### 2. Normal slideshow, extended display
@@ -59,7 +59,7 @@ window class, title, foreground status, and monitor bounds.
    monitor bounds, not the primary monitor.
 3. Move the pointer to all four corners of the camera frame. Expect clamped
    cursor positions inside the slideshow monitor with no primary-monitor fallback.
-4. Repeat next, previous, click, double-click, and scroll.
+4. Repeat next, previous, click, and scroll.
 
 ### 3. Presenter View, extended display
 
@@ -67,7 +67,7 @@ window class, title, foreground status, and monitor bounds.
    on the secondary monitor.
 2. `aircue diagnose` must report `PRESENTER_VIEW` with navigation capability only.
 3. Next and previous must be accepted.
-4. Pointer move, click, double-click, and scroll must be rejected with
+4. Pointer move, click, and scroll must be rejected with
    `UNSUPPORTED_PRESENTER_VIEW`, and no input may be observed in PowerPoint.
 5. Alt-tab between the console and the output (when the console allows it).
    Expect the paired target to remain valid; record any `TARGET_CHANGED` result.
@@ -113,7 +113,7 @@ window class, title, foreground status, and monitor bounds.
 ### 9. UIPI / elevation mismatch
 
 1. Start PowerPoint **as administrator** and AirCue **non-elevated**.
-2. Attempt navigation, pointer, click, double-click, and scroll.
+2. Attempt navigation, pointer, click, and scroll.
 3. Expect `INPUT_BLOCKED` and a transition to `ERROR`; no partial input.
 
 ## Result table
@@ -126,7 +126,6 @@ Copy this block once per PowerPoint version.
 | 1 | Normal, single | | previous | one back | | | |
 | 1 | Normal, single | | pointer | cursor on monitor | | | |
 | 1 | Normal, single | | click | one click | | | |
-| 1 | Normal, single | | double-click | one double-click | | | |
 | 1 | Normal, single | | scroll | wheel only | | | |
 | 2 | Normal, extended | | pointer corners | clamped, no fallback | | | |
 | 3 | Presenter View | | next / previous | accepted | | | |
@@ -137,6 +136,9 @@ Copy this block once per PowerPoint version.
 | 7 | Unknown config | | any | UNKNOWN, no input | | | |
 | 8 | PowerPoint closed | | any | ADAPTER_UNAVAILABLE / ERROR | | | |
 | 9 | UIPI mismatch | | any input | INPUT_BLOCKED / ERROR | | | |
+
+Double-click is deferred in this version and has no matrix row. Do not report a
+missing double-click as a failure.
 
 ## What to paste back
 

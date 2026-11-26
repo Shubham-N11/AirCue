@@ -36,7 +36,6 @@ class TimingConfig:
     gesture_cooldown_ms: int = _bounded(500, minimum=0)
     rearm_ms: int = _bounded(300, minimum=0)
     long_pinch_ms: int = _bounded(700, minimum=1)
-    double_click_window_ms: int = _bounded(950, minimum=1)
     tracking_freeze_ms: int = _bounded(300, minimum=0)
     tracking_idle_ms: int = _bounded(1000, minimum=1)
     primary_hand_switch_ms: int = _bounded(500, minimum=0)

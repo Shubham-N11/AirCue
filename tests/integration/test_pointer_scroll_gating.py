@@ -5,7 +5,6 @@ from __future__ import annotations
 import pytest
 
 from aircue.commands.click import (
-    ClickArbiter,
     ClickController,
     ClickDispatch,
     gate_click,
@@ -58,7 +57,6 @@ class Pipeline:
         self.adapter = RecordingAdapter()
         self.smoother = PointerSmoother()
         self.scroll = ScrollController(self.manager)
-        self.clicks = ClickArbiter()
         self.monitor = monitor
 
     def pointer(
@@ -77,7 +75,6 @@ class Pipeline:
             capabilities_for(kind),
             pointer_valid=True,
             pinch_closed=pinch_closed,
-            click_pending=self.clicks.pending,
         )
         if not decision.allowed:
             return
@@ -169,12 +166,7 @@ def test_pointer_output_never_occurs_without_pointer_capability(kind: TargetKind
     assert pipeline.adapter.payloads == []
 
 
-def test_a_pending_click_or_closed_pinch_blocks_pointer_output() -> None:
-    pending = Pipeline()
-    pending.clicks.candidate(0)
-    pending.pointer(0.9, 0.1, 0)
-    assert pending.adapter.payloads == []
-
+def test_a_closed_pinch_blocks_pointer_output() -> None:
     pinched = Pipeline()
     pinched.pointer(0.9, 0.1, 0, pinch_closed=True)
     assert pinched.adapter.payloads == []
@@ -185,24 +177,17 @@ def test_a_single_click_reaches_the_adapter_once() -> None:
     machine = StateMachine(S.POINTER_MODE)
     controller = ClickController(machine)
 
-    controller.on_event(candidate(0))
-    update = controller.advance(950 * MS)
-    assert update.dispatch is ClickDispatch.SINGLE
-    pipeline.click(update.dispatch)
+    dispatch = controller.on_event(candidate(0)).dispatch
+    assert dispatch is ClickDispatch.SINGLE
+    pipeline.click(dispatch)
 
     assert pipeline.adapter.payloads == [Click()]
 
 
-def test_a_double_click_reaches_the_adapter_once_without_a_single() -> None:
+def test_the_dormant_double_click_payload_still_reaches_the_adapter() -> None:
+    # No gesture emits DOUBLE; the adapter primitive stays wired for later.
     pipeline = Pipeline()
-    machine = StateMachine(S.POINTER_MODE)
-    controller = ClickController(machine)
-
-    assert controller.on_event(candidate(0)).dispatch is None
-    dispatch = controller.on_event(candidate(100)).dispatch
-    assert dispatch is ClickDispatch.DOUBLE
-    pipeline.click(dispatch)
-
+    pipeline.click(ClickDispatch.DOUBLE)
     assert pipeline.adapter.payloads == [DoubleClick()]
 
 

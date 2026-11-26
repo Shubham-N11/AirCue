@@ -31,7 +31,7 @@ def test_design_defaults_are_represented() -> None:
     assert config.pinch.release_confirm_ms == 100
     assert config.pinch.rearm_confirm_ms == 300
     assert config.timing.long_pinch_ms == 700
-    assert config.timing.double_click_window_ms == 950
+    assert config.timing.rearm_ms == 300
     assert config.pointer.dead_zone == 0.01
     assert config.pointer.smoothing_min_alpha == 0.20
     assert config.pointer.smoothing_max_alpha == 0.45

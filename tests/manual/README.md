@@ -36,13 +36,13 @@ With a deck open and **Slide Show > From Beginning** running:
    Expect `ACTIVE` again.
 7. Pinch to enter pointer mode and move the hand. Expect the cursor on the
    slideshow monitor only; frame corners stay inside its bounds.
-8. Pinch once. Expect exactly one left click after the double-click window.
-9. Double-pinch. Expect exactly one double-click and no extra single click.
-10. Scroll up and down. Expect wheel movement in the requested direction only.
-11. Press `Ctrl+Alt+D`. Expect `IDLE` and no further input.
-12. Press `Ctrl+Alt+Q`. Expect `EXITING`, an exit code of 0, and the camera
+8. Pinch once. Expect exactly one left click immediately after release
+   confirmation. Double-click is deferred in this version.
+9. Scroll up and down. Expect wheel movement in the requested direction only.
+10. Press `Ctrl+Alt+D`. Expect `IDLE` and no further input.
+11. Press `Ctrl+Alt+Q`. Expect `EXITING`, an exit code of 0, and the camera
     released.
-13. Start `aircue run` again. Expect a clean start, proving the camera was
+12. Start `aircue run` again. Expect a clean start, proving the camera was
     released.
 
 Record Pass/Fail and notes per step, then paste the header, results, and any

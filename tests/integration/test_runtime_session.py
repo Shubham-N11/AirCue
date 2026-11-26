@@ -26,7 +26,6 @@ from aircue.presentation.adapter import (
     AdapterResult,
     Click,
     CommandPayload,
-    DoubleClick,
     Navigate,
     PointerMove,
     Scroll,
@@ -491,8 +490,8 @@ def test_a_single_invalid_index_tip_does_not_freeze_the_cursor() -> None:
         )
 
 
-def test_single_click_waits_for_the_double_click_window() -> None:
-    with session() as (runtime, adapter, clock, _tracker):
+def test_single_click_dispatches_immediately() -> None:
+    with session() as (runtime, adapter, _clock, _tracker):
         activate(runtime, 100)
         runtime.handle_event(
             event(GestureAction.ENTER_POINTER_MODE, 200, Gesture.PINCH)
@@ -501,15 +500,11 @@ def test_single_click_waits_for_the_double_click_window() -> None:
             event(GestureAction.CLICK_CANDIDATE, 300, Gesture.PINCH_RELEASE)
         )
 
-        runtime.tick(at(clock, 600))
-        assert adapter.executed == []
-
-        runtime.tick(at(clock, 1251))
-        wait_for(lambda: adapter.executed == [Click()], "the pending single click")
+        wait_for(lambda: adapter.executed == [Click()], "the single click")
 
 
-def test_a_second_candidate_dispatches_one_double_click() -> None:
-    with session() as (runtime, adapter, clock, _tracker):
+def test_two_candidates_dispatch_two_single_clicks() -> None:
+    with session() as (runtime, adapter, _clock, _tracker):
         activate(runtime, 100)
         runtime.handle_event(
             event(GestureAction.ENTER_POINTER_MODE, 200, Gesture.PINCH)
@@ -521,20 +516,17 @@ def test_a_second_candidate_dispatches_one_double_click() -> None:
             event(GestureAction.CLICK_CANDIDATE, 400, Gesture.PINCH_RELEASE)
         )
 
-        wait_for(lambda: adapter.executed == [DoubleClick()], "one double click")
+        wait_for(
+            lambda: adapter.executed == [Click(), Click()],
+            "two single clicks",
+        )
 
-        runtime.tick(at(clock, 1_000))
-        assert adapter.executed == [DoubleClick()]
 
-
-def test_long_pinch_exits_pointer_mode_and_cancels_the_pending_click() -> None:
-    with session() as (runtime, adapter, clock, _tracker):
+def test_long_pinch_exits_pointer_mode_without_a_click() -> None:
+    with session() as (runtime, adapter, _clock, _tracker):
         activate(runtime, 100)
         runtime.handle_event(
             event(GestureAction.ENTER_POINTER_MODE, 200, Gesture.PINCH)
-        )
-        runtime.handle_event(
-            event(GestureAction.CLICK_CANDIDATE, 300, Gesture.PINCH_RELEASE)
         )
 
         record = runtime.handle_event(
@@ -543,7 +535,6 @@ def test_long_pinch_exits_pointer_mode_and_cancels_the_pending_click() -> None:
 
         assert record is not None and record.accepted is True
         assert runtime.state is S.ACTIVE
-        runtime.tick(at(clock, 1_000))
         assert adapter.executed == []
 
 
@@ -594,7 +585,7 @@ def test_exit_from_active_reaches_terminated() -> None:
         assert runtime.machine.terminated is True
 
 
-def test_pause_cancels_a_pending_click_and_resume_returns_to_active() -> None:
+def test_pause_after_a_click_and_resume_returns_to_active() -> None:
     with session() as (runtime, adapter, clock, _tracker):
         activate(runtime, 100)
         runtime.handle_event(
@@ -603,6 +594,7 @@ def test_pause_cancels_a_pending_click_and_resume_returns_to_active() -> None:
         runtime.handle_event(
             event(GestureAction.CLICK_CANDIDATE, 300, Gesture.PINCH_RELEASE)
         )
+        wait_for(lambda: adapter.executed == [Click()], "the single click")
 
         runtime.handle_event(
             event(GestureAction.PAUSE_TRACKING, 400, Gesture.FIST)
@@ -610,7 +602,7 @@ def test_pause_cancels_a_pending_click_and_resume_returns_to_active() -> None:
         assert runtime.state is S.PAUSED
 
         runtime.tick(at(clock, 1_000))
-        assert adapter.executed == []
+        assert adapter.executed == [Click()]
 
         record = runtime.handle_event(
             event(GestureAction.RESUME_TRACKING, 1_100, Gesture.THUMBS_UP)
@@ -628,13 +620,14 @@ def test_focus_loss_pauses_and_resume_is_still_deliberate() -> None:
         runtime.handle_event(
             event(GestureAction.CLICK_CANDIDATE, 300, Gesture.PINCH_RELEASE)
         )
+        wait_for(lambda: adapter.executed == [Click()], "the single click")
 
         adapter.kind = TargetKind.UNKNOWN
         runtime.tick(at(clock, 400))
         assert runtime.state is S.PAUSED
 
         runtime.tick(at(clock, 1_000))
-        assert adapter.executed == []
+        assert adapter.executed == [Click()]
 
         adapter.kind = TargetKind.NORMAL_SLIDESHOW
         runtime.tick(at(clock, 1_100))
@@ -930,12 +923,13 @@ def test_state_action_metrics_end_at_the_accepted_transition() -> None:
         assert runtime.metrics.values("pause_tracking.capture_to_action") == (0,)
 
 
-def test_single_click_metrics_include_confirmation_and_pending_window() -> None:
+def test_single_click_metrics_include_only_the_release_confirmation() -> None:
     with session() as (runtime, adapter, clock, _tracker):
         activate(runtime, 100)
         runtime.handle_event(
             event(GestureAction.ENTER_POINTER_MODE, 200, Gesture.PINCH)
         )
+        at(clock, 300)
         runtime.handle_event(
             event_with_onset(
                 GestureAction.CLICK_CANDIDATE, 200, 300, Gesture.PINCH_RELEASE
@@ -943,13 +937,12 @@ def test_single_click_metrics_include_confirmation_and_pending_window() -> None:
             timings=FrameTimings(capture_ts_ns=300 * MS),
         )
 
-        runtime.tick(at(clock, 1250))
-        wait_for(lambda: adapter.executed == [Click()], "the pending single click")
-        runtime.tick(at(clock, 1250))
+        wait_for(lambda: adapter.executed == [Click()], "the single click")
+        runtime.tick(at(clock, 1_250))
 
-        assert runtime.metrics.values("click.pipeline") == (1_050 * MS,)
-        assert runtime.metrics.values("click.gesture_response") == (1_050 * MS,)
-        assert runtime.metrics.values("click.capture_to_action") == (950 * MS,)
+        assert runtime.metrics.values("click.pipeline") == (100 * MS,)
+        assert runtime.metrics.values("click.gesture_response") == (100 * MS,)
+        assert runtime.metrics.values("click.capture_to_action") == (0,)
         assert runtime.metrics.values("click.dispatch") == (0,)
 
 

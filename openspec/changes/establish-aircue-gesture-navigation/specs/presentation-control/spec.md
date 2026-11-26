@@ -204,7 +204,7 @@ Pointer commands SHALL move the system cursor to the requested screen coordinate
 
 ### Requirement: Click and double-click
 
-Click commands SHALL synthesize one left-button click at the current cursor position, and double-click commands SHALL synthesize one double-click, only while POINTER_MODE is active, the target is NORMAL_SLIDESHOW, and the target is foreground.
+Click commands SHALL synthesize one left-button click at the current cursor position, and double-click commands SHALL synthesize one double-click, only while POINTER_MODE is active, the target is NORMAL_SLIDESHOW, and the target is foreground. The adapter's double-click synthesis SHALL remain available but dormant: no gesture emits DOUBLE_CLICK in this version.
 
 #### Scenario: Single click
 

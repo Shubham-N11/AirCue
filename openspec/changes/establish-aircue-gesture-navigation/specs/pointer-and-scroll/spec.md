@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Map tracked hand movement into stable cursor motion, deliberate click semantics, and scroll behavior on the PowerPoint slideshow display, including the intentional delay required for double-click recognition.
+Map tracked hand movement into stable cursor motion, immediate click semantics, and scroll behavior on the PowerPoint slideshow display.
 
 ## ADDED Requirements
 
@@ -64,11 +64,11 @@ When the pointer source is lost or invalid for two consecutive frames, the syste
 
 ### Requirement: Pointer movement preconditions
 
-Pointer movement SHALL be emitted only in POINTER_MODE, after the pointer pose has acquired tracking in that visit, with a valid index-fingertip landmark, a valid target capability, no closed pinch, and no pending click. Once acquired, a change in finger pose alone SHALL NOT stop pointer movement. Pointer movement alone SHALL NOT produce a click, mode change, or scroll.
+Pointer movement SHALL be emitted only in POINTER_MODE, after the pointer pose has acquired tracking in that visit, with a valid index-fingertip landmark, a valid target capability, and no closed pinch. Once acquired, a change in finger pose alone SHALL NOT stop pointer movement. Pointer movement alone SHALL NOT produce a click, mode change, or scroll.
 
 #### Scenario: Valid movement
 
-- **WHEN** the pointer pose moves in POINTER_MODE with no pinch closed and no click pending
+- **WHEN** the pointer pose moves in POINTER_MODE with no pinch closed
 - **THEN** cursor movement is emitted
 
 #### Scenario: Movement during pinch
@@ -76,53 +76,34 @@ Pointer movement SHALL be emitted only in POINTER_MODE, after the pointer pose h
 - **WHEN** a pinch is closed
 - **THEN** pointer movement is suppressed
 
-#### Scenario: Movement during pending click
-
-- **WHEN** a click candidate is waiting for the double-click window to expire
-- **THEN** pointer movement is frozen
-
 #### Scenario: Movement cannot click
 
 - **WHEN** the pointer pose moves without a pinch cycle
 - **THEN** no click is emitted
 
-### Requirement: Click arbitration
+### Requirement: Immediate click dispatch
 
-A valid pinch release in POINTER_MODE SHALL create a pending single click and start a 950 ms double-click window. A second valid candidate within the window SHALL dispatch one double-click immediately and cancel the pending single click; otherwise the single click SHALL dispatch when the window expires. This intentionally delays single clicks by up to 950 ms after the 100 ms release confirmation.
+A valid pinch release in POINTER_MODE SHALL dispatch exactly one single click immediately after the 100 ms release confirmation. There SHALL be no arbitration window and no pending click. Two valid releases SHALL produce two single clicks, never a double-click; double-click recognition is deferred for this version.
 
-#### Scenario: Single click after window
+#### Scenario: Single click
 
-- **WHEN** one click candidate occurs and no second candidate arrives within 950 ms
-- **THEN** exactly one single click is dispatched at window expiry
+- **WHEN** one click candidate occurs in POINTER_MODE
+- **THEN** exactly one single click is dispatched after release confirmation
 
-#### Scenario: Double click within window
+#### Scenario: Two releases are two clicks
 
-- **WHEN** a second click candidate arrives within 950 ms
-- **THEN** exactly one double-click is dispatched immediately and the pending single click is canceled
+- **WHEN** two click candidates occur in quick succession
+- **THEN** exactly two single clicks are dispatched, one per release
 
-#### Scenario: Pointer stays frozen
+#### Scenario: No double-click gesture
 
-- **WHEN** a single click is pending
-- **THEN** the cursor remains at the release position until dispatch or cancellation
+- **WHEN** any pinch release occurs in POINTER_MODE
+- **THEN** no double-click is dispatched
 
-### Requirement: Pending click cancellation
+#### Scenario: Pointer keeps moving after a click
 
-A pending click SHALL be canceled without dispatch when tracking is lost, the pointer pose becomes invalid, presentation focus is lost, the state or mode changes, a long pinch occurs, or the target becomes unavailable.
-
-#### Scenario: Focus lost during pending click
-
-- **WHEN** PowerPoint loses focus while a single click is pending
-- **THEN** the pending click is canceled and no click is dispatched
-
-#### Scenario: Tracking lost during pending click
-
-- **WHEN** the pointer becomes invalid while a single click is pending
-- **THEN** the pending click is canceled
-
-#### Scenario: Mode change during pending click
-
-- **WHEN** POINTER_MODE exits before the window expires
-- **THEN** the pending click is canceled
+- **WHEN** a click is dispatched
+- **THEN** no pending state freezes subsequent pointer movement
 
 ### Requirement: Pinch click cycle
 
@@ -145,12 +126,12 @@ Clicks SHALL use the pinch initiation, release, and re-arm thresholds defined by
 
 ### Requirement: Long pinch priority
 
-A long pinch SHALL exit POINTER_MODE before any click is dispatched, SHALL cancel a pending click, and SHALL suppress the click that would otherwise occur on release.
+A long pinch SHALL exit POINTER_MODE before any click is dispatched and SHALL suppress the click that would otherwise occur on release.
 
-#### Scenario: Long pinch while click pending
+#### Scenario: Long pinch suppresses its release
 
-- **WHEN** a pinch remains closed for 700 ms while a single click is pending
-- **THEN** the pending click is canceled and POINTER_MODE exits
+- **WHEN** a pinch remains closed for 700 ms in POINTER_MODE
+- **THEN** POINTER_MODE exits and its release produces no click
 
 #### Scenario: Release after long pinch
 
@@ -159,7 +140,7 @@ A long pinch SHALL exit POINTER_MODE before any click is dispatched, SHALL cance
 
 ### Requirement: Click capability and focus gating
 
-A click SHALL be dispatched only when the target reports click capability, the application is in POINTER_MODE, and the slideshow has foreground focus. Otherwise the click SHALL be rejected or canceled.
+A click SHALL be dispatched only when the target reports click capability, the application is in POINTER_MODE, and the slideshow has foreground focus. Otherwise the click SHALL be rejected.
 
 #### Scenario: Presenter View click
 

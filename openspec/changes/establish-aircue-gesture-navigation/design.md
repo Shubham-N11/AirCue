@@ -21,7 +21,7 @@ Constraints that shape the design:
 - A deterministic, testable pipeline from camera frame to validated presentation command.
 - One authoritative state transition table used by specs, code, and tests.
 - Deliberate activation with visible feedback that never steals focus.
-- Explicit pointer/pinch geometry and click arbitration.
+- Explicit pointer/pinch geometry and immediate click dispatch.
 - A bounded, ordered, cancellable command dispatch path with timeouts.
 - Measurable per-stage, pipeline, dispatch, and gesture-response latency.
 - Replay benchmarks separated from live-camera benchmarks.
@@ -97,15 +97,15 @@ This table is the single source of truth. Specs, tests, and implementation must 
 | `PAUSED` | deactivation hotkey | `IDLE` | |
 | `PAUSED` | exit request | `EXITING` | |
 | `PAUSED` | unrecoverable fault | `ERROR` | |
-| `POINTER_MODE` | new long pinch >= 700 ms | `ACTIVE` | Entry pinch exempt; cancel pending click |
-| `POINTER_MODE` | fist confirmed | `PAUSED` | Cancel pending click |
-| `POINTER_MODE` | presentation focus loss | `PAUSED` | Cancel pending click |
-| `POINTER_MODE` | tracking loss > 1,000 ms | `IDLE` | Cancel pending click |
-| `POINTER_MODE` | recoverable adapter error | `PAUSED` | Cancel pending click |
+| `POINTER_MODE` | new long pinch >= 700 ms | `ACTIVE` | Entry pinch exempt; long pinch suppresses its release click |
+| `POINTER_MODE` | fist confirmed | `PAUSED` | Click already dispatched before the pause |
+| `POINTER_MODE` | presentation focus loss | `PAUSED` | Click already dispatched before the pause |
+| `POINTER_MODE` | tracking loss > 1,000 ms | `IDLE` | Click already dispatched before the loss |
+| `POINTER_MODE` | recoverable adapter error | `PAUSED` | Click already dispatched before the pause |
 | `POINTER_MODE` | unrecoverable adapter error or timeout | `ERROR` | |
-| `POINTER_MODE` | camera fault (no frame for 2,000 ms) | `ERROR` | Cancel pending click; bounded reconnect |
-| `POINTER_MODE` | unrecoverable internal fault | `ERROR` | Cancel pending click |
-| `POINTER_MODE` | deactivation hotkey | `IDLE` | Cancel pending click |
+| `POINTER_MODE` | camera fault (no frame for 2,000 ms) | `ERROR` | Bounded reconnect |
+| `POINTER_MODE` | unrecoverable internal fault | `ERROR` | — |
+| `POINTER_MODE` | deactivation hotkey | `IDLE` | — |
 | `POINTER_MODE` | exit request | `EXITING` | |
 | `SCROLL_MODE` | peace sign confirmed | `ACTIVE` | Stop scroll output |
 | `SCROLL_MODE` | fist confirmed | `PAUSED` | Stop scroll output |
@@ -141,7 +141,7 @@ Shutdown behavior: the exit hotkey (`Ctrl+Alt+Q` by default) or a sustained shak
 
 - **Capture thread:** reads camera frames, timestamps them, and overwrites a single-slot mailbox. It never waits for inference.
 - **Vision worker:** takes the newest frame, preprocesses, runs tracking/landmark extraction, computes features, classifies gestures, performs temporal validation, and pushes semantic events.
-- **Main/state thread:** runs the state machine, validates commands, polls keyboard shortcuts, owns the click arbiter, publishes status feedback, and enqueues commands. It never calls a potentially blocking Win32 adapter API directly.
+- **Main/state thread:** runs the state machine, validates commands, polls keyboard shortcuts, owns immediate click dispatch, publishes status feedback, and enqueues commands. It never calls a potentially blocking Win32 adapter API directly.
 - **Command worker:** executes adapter calls one at a time in FIFO order, refreshes the target snapshot cache, and reports acknowledgements, structured errors, and timeouts.
 
 The command worker is selected instead of synchronous adapter execution so a slow or unresponsive adapter call cannot freeze the state thread or the keyboard exit path. Ordering and shutdown are specified in D12.
@@ -190,16 +190,16 @@ The system records distinct metrics, not a single "end-to-end" number:
 | Gesture response latency | first frame matching the gesture onset predicate | action completion |
 | Capture-to-action latency | frame capture | action completion |
 
-Gesture response includes temporal confirmation, click arbitration, and every other intentional recognition delay. Action completion means adapter acknowledgement for presentation commands, the accepted state transition for state-only actions such as pause, resume, activation, and mode changes, and entering `EXITING` for exit. The gesture recognizer attaches an onset timestamp and onset frame sequence to each candidate; without that marker, gesture response cannot be measured honestly.
+Gesture response includes temporal confirmation and every other intentional recognition delay. Action completion means adapter acknowledgement for presentation commands, the accepted state transition for state-only actions such as pause, resume, activation, and mode changes, and entering `EXITING` for exit. The gesture recognizer attaches an onset timestamp and onset frame sequence to each candidate; without that marker, gesture response cannot be measured honestly.
 
-The original proposed 100 ms p50 / 150 ms p95 baseline targets are retained only as a **base budget** for actions with no intentional delay, such as continuous pointer movement and scrolling. For discrete gestures, the proposed target is the base budget plus the configured confirmation window and intentional arbitration/hold delay:
+The original proposed 100 ms p50 / 150 ms p95 baseline targets are retained only as a **base budget** for actions with no intentional delay, such as continuous pointer movement and scrolling. For discrete gestures, the proposed target is the base budget plus the configured confirmation window and intentional hold delay:
 
 - Baseline base budget: p50 < 100 ms, p95 < 150 ms.
 - Mid/high-end base budget: p50 < 70 ms, p95 < 100 ms.
 - Static gesture target: base budget + configured confirmation window.
-- Single click target: base budget + 100 ms pinch-release confirmation + 950 ms pending-click window.
+- Single click target: base budget + 100 ms pinch-release confirmation.
 - Exit target: base budget + 1,500 ms hold window.
-- Double-click is reported separately; no fixed target is claimed until calibration.
+- Double-click is deferred to a later version and is not claimed in this change.
 
 The original 50 ms baseline / 35 ms mid/high-end recognition processing targets remain proposed **per-frame compute** targets, excluding temporal confirmation. They are not gesture-response targets.
 
@@ -219,7 +219,7 @@ GPU acceleration remains optional. The core installation is CPU-only; a GPU depe
 
 **Alternatives considered:** Hard-coding CPU model lists becomes stale and misses thermal throttling; promising GPU acceleration without a supported Windows path would be misleading.
 
-### D9. Pointer pose, pinch geometry, and click arbitration
+### D9. Pointer pose, pinch geometry, and immediate clicks
 
 **Pointer pose:** index finger extended, thumb extended, thumb-tip to index-tip separation greater than 0.40 palm units, middle/ring/pinky curled, and all required landmarks valid above the confidence threshold. The pointer source is the index fingertip, and the normalized image x is mirrored to the user's left-to-right view before mapping. A pointer pose with insufficient separation is not a valid pointer pose; it cannot move the cursor or trigger a mode change. The pose acquires pointer tracking: after it is acquired, pose changes alone do not stop cursor movement, but two consecutive frames without a valid index fingertip freeze the cursor. A per-machine `pointer.require_index_extension: false` option skips the index measurement when a finger pointing at the camera is foreshortened enough to read as bent; the other fingers and separation still gate the pose.
 
@@ -227,17 +227,15 @@ GPU acceleration remains optional. The core installation is CPU-only; a GPU depe
 
 **Mode entry:** a pinch confirmed in `ACTIVE` enters `POINTER_MODE` and is consumed. It cannot also produce a click or a long-pinch exit. The user must release and re-arm before the first click or exit.
 
-**Long pinch:** a new closed pinch held for 700 ms in `POINTER_MODE` emits `EXIT_POINTER_MODE` immediately, cancels any pending click, and suppresses the click that would otherwise occur on release. The entry pinch is exempt until released and re-armed.
+**Long pinch:** a new closed pinch held for 700 ms in `POINTER_MODE` emits `EXIT_POINTER_MODE` immediately and suppresses the click that would otherwise occur on release. The entry pinch is exempt until released and re-armed.
 
-**Click arbitration:** a valid pinch release before the long-pinch threshold creates a `CLICK_CANDIDATE`. The click arbiter holds it for 950 ms:
+**Click dispatch:** a valid pinch release before the long-pinch threshold creates a `CLICK_CANDIDATE` and dispatches exactly one single click immediately, after the 100 ms release confirmation. There is no arbitration window and no pending click:
 
-- If a second candidate arrives within the window, it dispatches one double-click immediately and cancels the pending single click.
-- If the window expires, it dispatches one single click.
-- Pointer movement is frozen during the pending window so the click lands where the user released the pinch.
-- Tracking loss, focus loss, pointer invalidity, pause, mode change, error, or long pinch cancels the pending click without dispatching anything.
+- Two pinch releases produce two single clicks; they are never merged into a double-click.
+- Double-click is deferred for this version: the Windows adapter keeps its `DoubleClick` primitive dormant, but no gesture dispatches it.
 - A click is never generated by pointer movement, mode entry, partial occlusion, or a continuous pinch.
 
-This adds up to 950 ms of arbitration latency to every single click, on top of the 100 ms pinch-release confirmation. The window must exceed the roughly 500 ms minimum between two confirmed pinch releases, which the 300 ms re-arm and 100 ms confirmation windows impose; at 350 ms a double-click was physically impossible. Live testing put the fastest deliberate double pinch at about 880 ms, so the default leaves margin above that measured cadence. That delay is the deliberate cost of unambiguous double-click recognition; it is documented in `pointer-and-scroll` and reported as an intentional delay in performance results.
+Earlier live testing showed the owner's fastest deliberate double pinch was about 880 ms between release confirmations. A safe double-click window would therefore delay every single click by roughly one second, which is unacceptable for presentation use. Deferring double-click keeps pinch-release clicks immediate; a dedicated double-click gesture can be designed later without that cost.
 
 ### D10. Initial thresholds (configuration defaults, not acceptance claims)
 
@@ -253,7 +251,7 @@ This adds up to 950 ms of arbitration latency to every single click, on top of t
 | Continuous rotation | disabled by default; 30-degree repeat step, 400 ms minimum interval, max 2 events/s |
 | Pinch initiation / release / re-arm | below 0.22 / above 0.32 / above 0.40 palm units for 100 ms / 100 ms / 300 ms |
 | Long pinch | 700 ms in `POINTER_MODE` |
-| Double-click window | 950 ms |
+| Double-click | deferred; no gesture in this version |
 | Pointer dead zone | 0.01 normalized units over a 200 ms window |
 | Pointer smoothing | adaptive EMA, alpha 0.20-0.45, max added latency 40 ms |
 | Scroll dead zone | 0.05 normalized units; max 10 wheel notches/s |
@@ -277,7 +275,7 @@ src/aircue/
   vision/         preprocessing, hand tracker, landmark features
   gestures/       vocabulary, geometry, temporal validator, recognizer, click candidates
   state/          states, authoritative transitions, activation, feedback port
-  commands/       command manager, click arbiter, gating, priority
+  commands/       command manager, click dispatch, gating, priority
   dispatch/       bounded FIFO command worker, envelopes, TTLs, cancellation
   presentation/   adapter protocol, PowerPoint target model, Win32 adapter, input synthesis
   performance/    timings, metrics ring, replay/live benchmarks, reports
@@ -287,7 +285,7 @@ src/aircue/
   ui/             non-activating status overlay
   app/            composition root, runtime loop, CLI, keyboard shortcuts
 tests/
-  unit/           synthetic landmarks, geometry, state table, gating, arbitration
+  unit/           synthetic landmarks, geometry, state table, gating, click dispatch
   integration/    pipeline with fake source/adapter, fault injection
   contract/       adapter and config contracts
   fixtures/       synthetic landmarks; consented/short video fixture
@@ -303,7 +301,7 @@ Dependency rule: `gestures/`, `state/`, and `commands/` import only domain types
 - The command worker executes one envelope at a time in FIFO order. Envelopes carry a monotonic sequence number, state generation, target snapshot, enqueue time, expiry time, and command payload.
 - Adjacent `POINTER_MOVE` envelopes may be coalesced in the queue, with the newest position winning, but a pointer move is never reordered across a click, navigation, or scroll command.
 - Every command has a TTL. An envelope older than its TTL is rejected as `STALE_COMMAND`, is never executed, and is counted without changing state or requiring resume. Non-idempotent commands (navigation, click, double-click) are never retried.
-- Every state transition increments the state generation. Pending envelopes from an older generation are canceled before dispatch. The click arbiter is cleared on the same events.
+- Every state transition increments the state generation. Pending envelopes from an older generation are canceled before dispatch.
 - Adapter calls have a 150 ms deadline. If the worker has not acknowledged within twice the deadline, the adapter is marked unresponsive, dispatch stops, and the state enters `ERROR`. If the call returns after the deadline, it is reported as `TIMEOUT` and its effect is not retried.
 - Recoverable failures (`FOCUS_LOST`, `TARGET_CHANGED`, `TARGET_UNAVAILABLE`, `UNSUPPORTED_PRESENTER_VIEW`) transition to `PAUSED` and require deliberate resume. `STALE_COMMAND` is dropped and counted without a state transition. Unrecoverable failures (`INPUT_BLOCKED`, `ADAPTER_UNAVAILABLE`, `TIMEOUT`, `INTERNAL`) transition to `ERROR`.
 - The target snapshot cache is refreshed by the command worker. The state thread reads it without blocking; a stale snapshot is reported as `TARGET_UNAVAILABLE`, which maps to `PAUSED`.
@@ -315,7 +313,7 @@ Dependency rule: `gestures/`, `state/`, and `commands/` import only domain types
 - Unit tests use synthetic landmarks and a fake clock; they never require a camera or PowerPoint.
 - Integration tests inject a fake frame source and a fake adapter; contract tests verify the real adapter's target classification, revalidation, and input guards with mocked Win32 calls.
 - The authoritative transition table is tested exhaustively, including every rejected transition.
-- Click arbitration tests cover pending single click, immediate double-click, long-pinch priority, mode-entry consumption, cancellation, and hysteresis.
+- Click dispatch tests cover immediate single click, two releases producing two clicks, no double-click dispatch, long-pinch priority, mode-entry consumption, and hysteresis.
 - Performance tests run outside CI on named hardware; CI runs unit/integration tests on `windows-latest` with lint and type checks.
 - Replay benchmarks and live-camera benchmarks are separate reports and are never compared as if they measured the same thing.
 - Reliability tests include a 60-minute soak, fault injection (camera loss, NaN frames, low confidence, focus loss, adapter failure, unresponsive adapter), and resource-leak checks.
@@ -326,7 +324,7 @@ Dependency rule: `gestures/`, `state/`, and `commands/` import only domain types
 
 | Risk | Mitigation |
 |---|---|
-| Delayed single-click dispatch adds up to 950 ms and may feel unresponsive. | Document the trade-off, freeze the pointer during the window, and report click latency separately. The window is set above the ~500 ms physical minimum between pinch releases; revisit it only with user-test evidence. |
+| Double-click is not available in this version. | A single pinch release clicks immediately; document the deferral in `README`, `pointer-and-scroll`, and the PowerPoint matrix, keep the adapter primitive dormant, and design a dedicated double-click gesture later. |
 | The p50 < 100 ms base target is aggressive for Python + a pretrained tracker on Celeron hardware. | Measure in Phase 2. Use 30 FPS capture with 10-15 FPS processing and a single-slot mailbox to bound queue wait. Apply the base target only to actions without intentional delay; re-baseline with evidence if needed. |
 | Static gestures cannot meet a 100 ms target once 200-350 ms confirmation is included. | Use the confirmation-aware target formula in D7 and report intentional delay explicitly; never claim the base target for a static gesture. |
 | MediaPipe Windows packaging or CPU latency may not meet the budget. | Phase 2 spike with the real model and target hardware; fall back to ONNX Runtime with a compatible model; keep the tracker behind an interface. |
@@ -348,7 +346,7 @@ This is a greenfield implementation, so there is no data or user migration. The 
 3. Gesture recognition: geometry, temporal validation, pinch/pointer pose, events, priorities.
 4. State machine: authoritative transitions, deliberate activation, command gating, feedback port.
 5. Presentation adapter: target identification, capability matrix, input synthesis, bounded command worker.
-6. Pointer and scroll behavior: mapping, smoothing, click arbitration, scroll.
+6. Pointer and scroll behavior: mapping, smoothing, immediate clicks, scroll.
 7. Runtime integration: composition root, four threads, keyboard shortcuts, status overlay, logs.
 8. Performance and hardware adaptation: metrics, replay/live benchmarks, instrumentation overhead, profiles, conditional GPU gate.
 9. Reliability and real-world validation: fault injection, soak, privacy, presenters, hardware matrix.

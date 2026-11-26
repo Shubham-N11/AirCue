@@ -206,7 +206,7 @@ A pinch confirmed in ACTIVE SHALL emit ENTER_POINTER_MODE and SHALL be consumed.
 
 ### Requirement: Long pinch priority
 
-A pinch held closed for at least 700 ms in POINTER_MODE SHALL emit EXIT_POINTER_MODE, SHALL cancel any pending click, and SHALL suppress the click that would otherwise occur on release. The entry pinch is exempt until it is released and re-armed.
+A pinch held closed for at least 700 ms in POINTER_MODE SHALL emit EXIT_POINTER_MODE and SHALL suppress the click that would otherwise occur on release. The entry pinch is exempt until it is released and re-armed.
 
 #### Scenario: Long pinch exits pointer mode
 
@@ -220,30 +220,30 @@ A pinch held closed for at least 700 ms in POINTER_MODE SHALL emit EXIT_POINTER_
 
 ### Requirement: Click candidate emission
 
-In POINTER_MODE, a valid pinch release before the long-pinch threshold SHALL emit CLICK_CANDIDATE rather than CLICK. The click candidate's onset SHALL be the first frame of the release predicate, not the pinch closure. The click arbiter SHALL treat a second CLICK_CANDIDATE within the 950 ms double-click window as a double-click; otherwise it emits a single click after the window expires.
+In POINTER_MODE, a valid pinch release before the long-pinch threshold SHALL emit CLICK_CANDIDATE rather than CLICK. The click candidate's onset SHALL be the first frame of the release predicate, not the pinch closure. Each CLICK_CANDIDATE SHALL dispatch one single click immediately after release confirmation; there is no arbitration window, and no CLICK_CANDIDATE SHALL produce a double-click in this version.
 
 #### Scenario: Single click candidate
 
 - **WHEN** one valid pinch release occurs in POINTER_MODE
-- **THEN** one CLICK_CANDIDATE event is emitted with its release onset timestamp
+- **THEN** one CLICK_CANDIDATE event is emitted with its release onset timestamp and becomes one single click
 
-#### Scenario: Double click
+#### Scenario: Two releases stay separate
 
-- **WHEN** two CLICK_CANDIDATE events occur within the 950 ms window
-- **THEN** the arbiter emits one DOUBLE_CLICK and cancels the pending single click
+- **WHEN** two CLICK_CANDIDATE events occur in quick succession
+- **THEN** two single clicks are dispatched and no double-click is produced
 
 ### Requirement: Pointer position updates
 
-POINTER_POSITION updates SHALL be emitted only in POINTER_MODE after the pointer pose has acquired tracking in that visit, when the index fingertip landmark is valid, no pinch is closed, and no click is pending. Once acquired, a change in finger pose alone SHALL NOT stop pointer updates. Pointer movement alone SHALL NOT emit clicks or mode changes.
+POINTER_POSITION updates SHALL be emitted only in POINTER_MODE after the pointer pose has acquired tracking in that visit, when the index fingertip landmark is valid and no pinch is closed. Once acquired, a change in finger pose alone SHALL NOT stop pointer updates. Pointer movement alone SHALL NOT emit clicks or mode changes.
 
 #### Scenario: Pointer movement
 
-- **WHEN** the pointer pose moves while no pinch is closed and no click is pending
+- **WHEN** the pointer pose moves while no pinch is closed
 - **THEN** pointer position updates are emitted
 
 #### Scenario: Pointer movement during pinch
 
-- **WHEN** a pinch is closed or a click is pending
+- **WHEN** a pinch is closed
 - **THEN** pointer position updates are suppressed
 
 #### Scenario: Pointer movement is not a click
@@ -291,7 +291,7 @@ A shaka gesture SHALL emit EXIT_REQUEST only after a deliberate continuous hold 
 
 ### Requirement: Gesture priority
 
-When multiple gesture candidates are valid in the same frame, the recognizer SHALL emit only the highest-priority candidate in this order: exit, pause, resume or activation, mode exit, mode entry, slide navigation, click or double-click, scroll, pointer movement.
+When multiple gesture candidates are valid in the same frame, the recognizer SHALL emit only the highest-priority candidate in this order: exit, pause, resume or activation, mode exit, mode entry, slide navigation, click, scroll, pointer movement.
 
 #### Scenario: Fist and rotation together
 
@@ -306,4 +306,4 @@ When multiple gesture candidates are valid in the same frame, the recognizer SHA
 #### Scenario: Click and pointer movement
 
 - **WHEN** a click candidate and pointer movement are both detected
-- **THEN** the click candidate is emitted and pointer movement is suppressed for that window
+- **THEN** the click candidate is emitted and pointer movement is suppressed for that frame

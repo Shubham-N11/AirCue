@@ -62,7 +62,6 @@ class PointerRejection(StrEnum):
     CAPABILITY = "capability"
     POSE = "pose"
     CLOSED_PINCH = "closed_pinch"
-    PENDING_CLICK = "pending_click"
 
 
 @dataclass(frozen=True)
@@ -84,7 +83,6 @@ def check_pointer_movement(
     *,
     pointer_valid: bool,
     pinch_closed: bool,
-    click_pending: bool,
 ) -> PointerDecision:
     """Gate one pointer sample, reusing the command table for state and capability."""
     command = manager.validate(Command.POINTER_MOVE, state, capabilities)
@@ -97,10 +95,6 @@ def check_pointer_movement(
     if pinch_closed:
         return PointerDecision(
             PointerRejection.CLOSED_PINCH, "a closed pinch suppresses pointer movement"
-        )
-    if click_pending:
-        return PointerDecision(
-            PointerRejection.PENDING_CLICK, "a pending click freezes pointer movement"
         )
     return PointerDecision()
 

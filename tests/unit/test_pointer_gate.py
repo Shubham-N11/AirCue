@@ -24,7 +24,6 @@ def check(
     *,
     pointer_valid: bool = True,
     pinch_closed: bool = False,
-    click_pending: bool = False,
 ) -> PointerDecision:
     return check_pointer_movement(
         MANAGER,
@@ -32,7 +31,6 @@ def check(
         capabilities,
         pointer_valid=pointer_valid,
         pinch_closed=pinch_closed,
-        click_pending=click_pending,
     )
 
 
@@ -83,31 +81,24 @@ def test_a_closed_pinch_rejects_pointer_movement() -> None:
     assert decision.rejection is PointerRejection.CLOSED_PINCH
 
 
-def test_a_pending_click_freezes_pointer_movement() -> None:
-    decision = check(click_pending=True)
-    assert decision.rejection is PointerRejection.PENDING_CLICK
-
-
 def test_state_and_capability_are_checked_before_pointer_conditions() -> None:
     decision = check(
         S.ACTIVE,
         NO_CAPABILITIES,
         pointer_valid=False,
         pinch_closed=True,
-        click_pending=True,
     )
     assert decision.rejection is PointerRejection.STATE
 
 
-def test_the_pose_is_checked_before_pinch_and_pending_click() -> None:
-    decision = check(pointer_valid=False, pinch_closed=True, click_pending=True)
+def test_the_pose_is_checked_before_the_closed_pinch() -> None:
+    decision = check(pointer_valid=False, pinch_closed=True)
     assert decision.rejection is PointerRejection.POSE
 
 
 def test_pointer_movement_alone_cannot_click_change_mode_or_scroll() -> None:
-    # The only accepted state is POINTER_MODE, the click window blocks moves,
-    # and the scroll mode is rejected: this path has no other output.
+    # The only accepted state is POINTER_MODE and the scroll mode is rejected:
+    # this path has no other output.
     assert check().allowed is True
-    assert check(click_pending=True).rejection is PointerRejection.PENDING_CLICK
     assert check(S.SCROLL_MODE).rejection is PointerRejection.STATE
     assert check(S.ACTIVE).rejection is PointerRejection.STATE
