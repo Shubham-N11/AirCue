@@ -1,6 +1,6 @@
 import pytest
 
-from aircue.gestures.pinch import PinchGestureRecognizer
+from aircue.gestures.pinch import PinchGestureRecognizer, PinchState
 from aircue.gestures.semantic import GestureAction, SemanticEvent
 from aircue.gestures.vocabulary import Gesture
 from aircue.state.states import InteractionState
@@ -75,6 +75,36 @@ def test_entry_pinch_never_clicks_even_after_state_change() -> None:
     assert subject.update(hand(0.50), InteractionState.ACTIVE, ms(700)) is None
     assert start_pinch(subject, InteractionState.ACTIVE, ms(800)) is not None
     assert release_pinch(subject, InteractionState.ACTIVE, ms(600)) is None
+
+
+def test_pinch_engaged_covers_the_whole_cycle() -> None:
+    subject = recognizer()
+    assert subject.pinch_engaged is False
+
+    assert subject.update(hand(0.20), InteractionState.POINTER_MODE, 0) is None
+    assert subject.pinch_state is PinchState.CLOSING
+    assert subject.pinch_engaged is True
+
+    assert subject.update(hand(0.20), InteractionState.POINTER_MODE, ms(100)) is None
+    assert subject.pinch_state is PinchState.PINCHED
+    assert subject.pinch_engaged is True
+
+    assert subject.update(hand(0.33), InteractionState.POINTER_MODE, ms(200)) is None
+    assert subject.pinch_state is PinchState.RELEASING
+    assert subject.pinch_engaged is True
+
+    assert (
+        subject.update(hand(0.33), InteractionState.POINTER_MODE, ms(300)) is not None
+    )
+    assert subject.pinch_state is PinchState.AWAITING_REARM
+    assert subject.pinch_engaged is True
+
+    assert subject.update(hand(0.50), InteractionState.POINTER_MODE, ms(400)) is None
+    assert subject.pinch_engaged is True
+
+    assert subject.update(hand(0.50), InteractionState.POINTER_MODE, ms(700)) is None
+    assert subject.pinch_state is PinchState.ARMED
+    assert subject.pinch_engaged is False
 
 
 def test_new_cycle_in_pointer_mode_emits_a_click_candidate() -> None:

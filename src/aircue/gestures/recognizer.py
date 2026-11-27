@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from aircue.config.schema import Config
 from aircue.gestures.classifiers import is_fist, is_peace, is_shaka, is_thumbs_up
-from aircue.gestures.pinch import PinchGestureRecognizer, PinchState
+from aircue.gestures.pinch import PinchGestureRecognizer
 from aircue.gestures.priority import select_highest
 from aircue.gestures.rotation import RotationDetector, RotationDirection, RotationEvent
 from aircue.gestures.semantic import (
@@ -69,9 +69,9 @@ class GestureRecognizer:
         )
 
     @property
-    def pinch_closed(self) -> bool:
-        """True while the pinch confirmed closed and has not been released."""
-        return self._pinch.pinch_state is PinchState.PINCHED
+    def pinch_engaged(self) -> bool:
+        """True for the whole pinch cycle, from closing until re-armed."""
+        return self._pinch.pinch_engaged
 
     def reset(self) -> None:
         self._semantic.reset()

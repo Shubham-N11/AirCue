@@ -960,7 +960,7 @@ class AirCueRuntime:
             self.state,
             snapshot.capabilities,
             pointer_valid=point is not None,
-            pinch_closed=self.recognizer.pinch_closed,
+            pinch_engaged=self.recognizer.pinch_engaged,
         )
         if not decision.allowed:
             if decision.rejection is PointerRejection.POSE:

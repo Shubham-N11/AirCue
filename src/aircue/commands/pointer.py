@@ -61,7 +61,7 @@ class PointerRejection(StrEnum):
     STATE = "state"
     CAPABILITY = "capability"
     POSE = "pose"
-    CLOSED_PINCH = "closed_pinch"
+    PINCH_ENGAGED = "pinch_engaged"
 
 
 @dataclass(frozen=True)
@@ -82,7 +82,7 @@ def check_pointer_movement(
     capabilities: TargetCapabilities,
     *,
     pointer_valid: bool,
-    pinch_closed: bool,
+    pinch_engaged: bool,
 ) -> PointerDecision:
     """Gate one pointer sample, reusing the command table for state and capability."""
     command = manager.validate(Command.POINTER_MOVE, state, capabilities)
@@ -92,9 +92,10 @@ def check_pointer_movement(
         return PointerDecision(PointerRejection.CAPABILITY, command.reason)
     if not pointer_valid:
         return PointerDecision(PointerRejection.POSE, "the pointer pose is not valid")
-    if pinch_closed:
+    if pinch_engaged:
         return PointerDecision(
-            PointerRejection.CLOSED_PINCH, "a closed pinch suppresses pointer movement"
+            PointerRejection.PINCH_ENGAGED,
+            "the pinch cycle suppresses pointer movement until the hand re-arms",
         )
     return PointerDecision()
 

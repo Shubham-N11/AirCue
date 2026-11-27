@@ -237,6 +237,11 @@ class PinchGestureRecognizer:
     def pinch_state(self) -> PinchState:
         return self._machine.state
 
+    @property
+    def pinch_engaged(self) -> bool:
+        """True for the whole pinch cycle, from closing until re-armed."""
+        return self._machine.state is not PinchState.ARMED
+
     def reset(self) -> None:
         self._machine.reset()
         self._pinch_onset_ns = None

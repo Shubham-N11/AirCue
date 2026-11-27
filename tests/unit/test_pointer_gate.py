@@ -23,14 +23,14 @@ def check(
     capabilities=POINTER,
     *,
     pointer_valid: bool = True,
-    pinch_closed: bool = False,
+    pinch_engaged: bool = False,
 ) -> PointerDecision:
     return check_pointer_movement(
         MANAGER,
         state,
         capabilities,
         pointer_valid=pointer_valid,
-        pinch_closed=pinch_closed,
+        pinch_engaged=pinch_engaged,
     )
 
 
@@ -76,9 +76,9 @@ def test_an_invalid_pose_rejects_pointer_movement() -> None:
     assert decision.rejection is PointerRejection.POSE
 
 
-def test_a_closed_pinch_rejects_pointer_movement() -> None:
-    decision = check(pinch_closed=True)
-    assert decision.rejection is PointerRejection.CLOSED_PINCH
+def test_an_engaged_pinch_rejects_pointer_movement() -> None:
+    decision = check(pinch_engaged=True)
+    assert decision.rejection is PointerRejection.PINCH_ENGAGED
 
 
 def test_state_and_capability_are_checked_before_pointer_conditions() -> None:
@@ -86,13 +86,13 @@ def test_state_and_capability_are_checked_before_pointer_conditions() -> None:
         S.ACTIVE,
         NO_CAPABILITIES,
         pointer_valid=False,
-        pinch_closed=True,
+        pinch_engaged=True,
     )
     assert decision.rejection is PointerRejection.STATE
 
 
-def test_the_pose_is_checked_before_the_closed_pinch() -> None:
-    decision = check(pointer_valid=False, pinch_closed=True)
+def test_the_pose_is_checked_before_the_engaged_pinch() -> None:
+    decision = check(pointer_valid=False, pinch_engaged=True)
     assert decision.rejection is PointerRejection.POSE
 
 

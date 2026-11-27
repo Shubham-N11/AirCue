@@ -67,14 +67,14 @@ class Pipeline:
         *,
         state: InteractionState = S.POINTER_MODE,
         kind: TargetKind = TargetKind.NORMAL_SLIDESHOW,
-        pinch_closed: bool = False,
+        pinch_engaged: bool = False,
     ) -> None:
         decision = check_pointer_movement(
             self.manager,
             state,
             capabilities_for(kind),
             pointer_valid=True,
-            pinch_closed=pinch_closed,
+            pinch_engaged=pinch_engaged,
         )
         if not decision.allowed:
             return
@@ -166,9 +166,9 @@ def test_pointer_output_never_occurs_without_pointer_capability(kind: TargetKind
     assert pipeline.adapter.payloads == []
 
 
-def test_a_closed_pinch_blocks_pointer_output() -> None:
+def test_an_engaged_pinch_blocks_pointer_output() -> None:
     pinched = Pipeline()
-    pinched.pointer(0.9, 0.1, 0, pinch_closed=True)
+    pinched.pointer(0.9, 0.1, 0, pinch_engaged=True)
     assert pinched.adapter.payloads == []
 
 
