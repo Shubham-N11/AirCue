@@ -2,27 +2,32 @@
 
 ## Purpose
 
-Map tracked hand movement into stable cursor motion, immediate click semantics, and scroll behavior on the PowerPoint slideshow display.
+Map tracked hand movement into stable cursor motion, immediate click semantics, and scroll behavior on the active target's display.
 
 ## ADDED Requirements
 
 ### Requirement: Pointer coordinate mapping
 
-While in POINTER_MODE, the system SHALL map the valid pointer source's normalized position to the bounds of the monitor containing the identified slideshow window, preserving aspect ratio and applying a configurable sensitivity. The horizontal axis SHALL be mirrored to the user's left-to-right view. It SHALL NOT default to the primary monitor when the slideshow is elsewhere.
+While in POINTER_MODE, the system SHALL map the valid pointer source's normalized position to the bounds of the monitor containing the identified foreground target, preserving aspect ratio and applying a configurable sensitivity. The horizontal axis SHALL be mirrored to the user's left-to-right view. It SHALL NOT default to the primary monitor when the target is elsewhere.
 
 #### Scenario: Extended-display slideshow
 
 - **WHEN** the slideshow is on a secondary monitor and pointer mode is active
 - **THEN** the cursor traverses that monitor's bounds
 
+#### Scenario: Desktop app on another monitor
+
+- **WHEN** the foreground desktop app is on a secondary monitor and pointer mode is active
+- **THEN** the cursor traverses that app's monitor bounds
+
 #### Scenario: Different display resolutions
 
-- **WHEN** the same normalized pointer position is used on a 1280x720 and a 1920x1080 slideshow monitor
+- **WHEN** the same normalized pointer position is used on a 1280x720 and a 1920x1080 target monitor
 - **THEN** the cursor lands at the corresponding proportional location
 
 #### Scenario: Ambiguous monitor target
 
-- **WHEN** the slideshow monitor cannot be identified confidently
+- **WHEN** the active target's monitor cannot be identified confidently
 - **THEN** no pointer movement is emitted
 
 ### Requirement: Neutral region
@@ -64,17 +69,17 @@ When the pointer source is lost or invalid for two consecutive frames, the syste
 
 ### Requirement: Pointer movement preconditions
 
-Pointer movement SHALL be emitted only in POINTER_MODE, after the pointer pose has acquired tracking in that visit, with a valid index-fingertip landmark, a valid target capability, and no closed pinch. Once acquired, a change in finger pose alone SHALL NOT stop pointer movement. Pointer movement alone SHALL NOT produce a click, mode change, or scroll.
+Pointer movement SHALL be emitted only in POINTER_MODE, after the pointer pose has acquired tracking in that visit, with a valid index-fingertip landmark, a valid target capability, and no engaged pinch cycle (closing, pinched, releasing, or awaiting re-arm). Once acquired, a change in finger pose alone SHALL NOT stop pointer movement. Pointer movement alone SHALL NOT produce a click, mode change, or scroll.
 
 #### Scenario: Valid movement
 
-- **WHEN** the pointer pose moves in POINTER_MODE with no pinch closed
+- **WHEN** the pointer pose moves in POINTER_MODE with the pinch cycle armed
 - **THEN** cursor movement is emitted
 
 #### Scenario: Movement during pinch
 
-- **WHEN** a pinch is closed
-- **THEN** pointer movement is suppressed
+- **WHEN** a pinch cycle is engaged, including its release and re-arm phases
+- **THEN** pointer movement is suppressed until the cycle re-arms
 
 #### Scenario: Movement cannot click
 
@@ -83,7 +88,7 @@ Pointer movement SHALL be emitted only in POINTER_MODE, after the pointer pose h
 
 ### Requirement: Immediate click dispatch
 
-A valid pinch release in POINTER_MODE SHALL dispatch exactly one single click immediately after the 100 ms release confirmation. There SHALL be no arbitration window and no pending click. Two valid releases SHALL produce two single clicks, never a double-click; double-click recognition is deferred for this version.
+A valid pinch release in POINTER_MODE SHALL dispatch exactly one single click immediately after the 100 ms release confirmation. There SHALL be no arbitration window and no pending click. The pointer SHALL stay frozen for the rest of the pinch cycle, so the hand opening cannot drift the cursor before or after the click. Two valid releases SHALL produce two single clicks, never a double-click; double-click recognition is deferred for this version.
 
 #### Scenario: Single click
 
@@ -100,10 +105,10 @@ A valid pinch release in POINTER_MODE SHALL dispatch exactly one single click im
 - **WHEN** any pinch release occurs in POINTER_MODE
 - **THEN** no double-click is dispatched
 
-#### Scenario: Pointer keeps moving after a click
+#### Scenario: Pointer resumes after re-arm
 
-- **WHEN** a click is dispatched
-- **THEN** no pending state freezes subsequent pointer movement
+- **WHEN** a click is dispatched and the hand then opens past the re-arm threshold for the confirmation window
+- **THEN** pointer movement resumes with no pending click state
 
 ### Requirement: Pinch click cycle
 
@@ -140,21 +145,26 @@ A long pinch SHALL exit POINTER_MODE before any click is dispatched and SHALL su
 
 ### Requirement: Click capability and focus gating
 
-A click SHALL be dispatched only when the target reports click capability, the application is in POINTER_MODE, and the slideshow has foreground focus. Otherwise the click SHALL be rejected.
+A click SHALL be dispatched only when the target reports pointer capability, the application is in POINTER_MODE, and the target is foreground. Otherwise the click SHALL be rejected.
 
 #### Scenario: Presenter View click
 
 - **WHEN** a click candidate is produced with a PRESENTER_VIEW target
 - **THEN** no click is dispatched
 
+#### Scenario: Desktop click
+
+- **WHEN** a click candidate is produced with a DESKTOP target in the foreground
+- **THEN** one click is dispatched at the current cursor position
+
 #### Scenario: Click without focus
 
-- **WHEN** a click candidate is produced while PowerPoint lacks foreground focus
+- **WHEN** a click candidate is produced while no foreground target is available
 - **THEN** no click is dispatched
 
 ### Requirement: Scroll activation
 
-Scroll output SHALL be available only in SCROLL_MODE with a target that reports scroll capability. Entering or leaving scroll mode SHALL NOT emit scroll events by itself.
+Scroll output SHALL be available only in SCROLL_MODE with a target that reports pointer capability. Entering or leaving scroll mode SHALL NOT emit scroll events by itself.
 
 #### Scenario: Enter scroll mode
 
@@ -170,6 +180,11 @@ Scroll output SHALL be available only in SCROLL_MODE with a target that reports 
 
 - **WHEN** SCROLL_MODE is requested with a PRESENTER_VIEW target
 - **THEN** the mode entry is rejected
+
+#### Scenario: Scroll on the desktop
+
+- **WHEN** SCROLL_MODE is active with a DESKTOP target
+- **THEN** wheel input is emitted to the foreground app
 
 ### Requirement: Scroll mapping
 
@@ -187,7 +202,7 @@ In SCROLL_MODE, vertical displacement of the tracked hand from its neutral posit
 
 ### Requirement: Scroll stop
 
-Scrolling SHALL stop when the hand returns to the scroll dead zone, leaves SCROLL_MODE, is lost, or presentation focus is lost.
+Scrolling SHALL stop when the hand returns to the scroll dead zone, leaves SCROLL_MODE, is lost, or no foreground target is available.
 
 #### Scenario: Hand lost during scroll
 
@@ -201,5 +216,5 @@ Scrolling SHALL stop when the hand returns to the scroll dead zone, leaves SCROL
 
 #### Scenario: Focus lost during scroll
 
-- **WHEN** PowerPoint loses foreground focus while scrolling
+- **WHEN** the foreground target disappears while scrolling
 - **THEN** scroll emission stops immediately

@@ -141,6 +141,14 @@ def test_edit_mode_grants_no_capabilities() -> None:
     assert model.capabilities == capabilities_for(TargetKind.EDIT_MODE)
 
 
+def test_desktop_grants_pointer_only() -> None:
+    subject, _ = feedback()
+    model = subject.target_changed(TargetKind.DESKTOP)
+    assert model.target_kind is TargetKind.DESKTOP
+    assert model.capabilities.navigation is False
+    assert model.capabilities.pointer is True
+
+
 def test_target_change_preserves_state_and_prompt() -> None:
     subject, _ = feedback()
     apply(subject, S.INITIALIZING, T.INITIALIZATION_SUCCEEDED)

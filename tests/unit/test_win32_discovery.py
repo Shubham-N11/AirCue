@@ -200,3 +200,48 @@ def test_a_window_that_cannot_be_inspected_is_skipped_and_recorded() -> None:
     assert len(result.errors) == 1
     assert "0x2" in result.errors[0]
     assert "access denied" in result.errors[0]
+
+
+def test_a_non_powerpoint_foreground_is_reported() -> None:
+    api = FakeWin32(
+        processes=(ProcessInfo(1, "EXCEL.EXE"),),
+        windows={
+            1: window(
+                1,
+                class_name="Chrome_WidgetWin_1",
+                title="Docs",
+                monitor_bounds=SECONDARY,
+            )
+        },
+        foreground=1,
+    )
+    result = discover(api)
+
+    assert result.available is False
+    assert result.windows == ()
+    assert result.foreground is not None
+    assert result.foreground.handle == 1
+    assert result.foreground.foreground is True
+    assert result.foreground.monitor_bounds == SECONDARY
+
+
+def test_a_powerpoint_foreground_is_reported_once() -> None:
+    api = FakeWin32(
+        processes=(ProcessInfo(PID, "POWERPNT.EXE"),),
+        windows={0x10: window(PID)},
+        foreground=0x10,
+    )
+    result = discover(api)
+    assert result.foreground is result.windows[0]
+
+
+def test_a_foreground_window_that_cannot_be_inspected_is_recorded() -> None:
+    api = FakeWin32(
+        windows={1: window(1)},
+        foreground=1,
+        failing_handles=frozenset({1}),
+    )
+    result = discover(api)
+
+    assert result.foreground is None
+    assert any("foreground window 0x1" in error for error in result.errors)

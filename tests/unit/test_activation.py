@@ -72,8 +72,10 @@ def test_unknown_target_reason_names_the_kind() -> None:
     assert "unknown" in decision.reason
 
 
-@pytest.mark.parametrize("kind", [K.NORMAL_SLIDESHOW, K.PRESENTER_VIEW])
-def test_presenter_view_is_activatable(kind: TargetKind) -> None:
+@pytest.mark.parametrize(
+    "kind", [K.NORMAL_SLIDESHOW, K.PRESENTER_VIEW, K.DESKTOP]
+)
+def test_identified_targets_are_activatable(kind: TargetKind) -> None:
     decision = evaluate(S.IDLE, kind)
     assert decision.accepted is True
 
@@ -83,6 +85,13 @@ def test_presenter_view_activation_grants_navigation_only() -> None:
     capabilities = capabilities_for(K.PRESENTER_VIEW)
     assert capabilities.navigation is True
     assert capabilities.pointer is False
+
+
+def test_desktop_activation_grants_pointer_only() -> None:
+    assert evaluate(S.IDLE, K.DESKTOP).accepted is True
+    capabilities = capabilities_for(K.DESKTOP)
+    assert capabilities.navigation is False
+    assert capabilities.pointer is True
 
 
 @pytest.mark.parametrize("kind", list(TargetKind))
@@ -126,4 +135,6 @@ def test_every_target_kind_has_a_defined_outcome(
     kind: TargetKind, state: InteractionState
 ) -> None:
     decision = evaluate(state, kind)
-    assert decision.accepted is (kind in (K.NORMAL_SLIDESHOW, K.PRESENTER_VIEW))
+    assert decision.accepted is (
+        kind in (K.NORMAL_SLIDESHOW, K.PRESENTER_VIEW, K.DESKTOP)
+    )

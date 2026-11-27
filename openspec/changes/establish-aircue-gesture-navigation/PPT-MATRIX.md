@@ -90,10 +90,12 @@ window class, title, foreground status, and monitor bounds.
 ### 6. Foreground application changes
 
 1. During a normal slideshow, alt-tab to another application.
-2. Expect `FOCUS_LOST`, a transition to `PAUSED`, and no queued command firing.
-3. Return PowerPoint to the foreground. Expect no dispatch until a deliberate
-   resume (thumbs-up 250 ms or `Ctrl+Alt+A`).
-4. Resume, then repeat next-slide. Expect exactly one advance.
+2. Expect the target kind to become `DESKTOP`; the app stays `ACTIVE` because a
+   foreground target still exists.
+3. Next and previous must be rejected with no slide action.
+4. Pointer, click, and scroll must work in the new app.
+5. Return PowerPoint to the foreground. Expect `NORMAL_SLIDESHOW` again; record
+   whether navigation works without a deliberate resume.
 
 ### 7. Unknown window configuration
 
@@ -107,14 +109,27 @@ window class, title, foreground status, and monitor bounds.
 ### 8. PowerPoint closure
 
 1. During a normal slideshow, close PowerPoint completely.
-2. Expect `ADAPTER_UNAVAILABLE` and a transition to `ERROR`.
-3. Confirm no input was sent and no retry loop occurs.
+2. If POINTER_MODE is active, pointer, click, and scroll must continue against
+   the new foreground app.
+3. In ACTIVE, a next or previous attempt must report `ADAPTER_UNAVAILABLE`,
+   send no input, and not retry.
+4. Record the observed state transition and the exact error text.
 
 ### 9. UIPI / elevation mismatch
 
 1. Start PowerPoint **as administrator** and AirCue **non-elevated**.
 2. Attempt navigation, pointer, click, and scroll.
 3. Expect `INPUT_BLOCKED` and a transition to `ERROR`; no partial input.
+
+### 10. Desktop pointer outside PowerPoint
+
+1. Close the slideshow and open a browser or editor with no PowerPoint window.
+2. `aircue diagnose` must report `DESKTOP` with that window's monitor bounds.
+3. Activate and enter POINTER_MODE. Pointer movement must stay on that monitor.
+4. Click and scroll must work in that app.
+5. Next and previous must be rejected with no slide action.
+6. Alt-tab to a second app. Pointer, click, and scroll must follow it.
+7. Close PowerPoint entirely and repeat steps 3-6; expect the same behavior.
 
 ## Result table
 
@@ -132,10 +147,15 @@ Copy this block once per PowerPoint version.
 | 3 | Presenter View | | pointer/click/scroll | rejected, no input | | | |
 | 4 | Ambiguous monitors | | any | UNKNOWN, no input | | | |
 | 5 | Edit mode | | activation/gestures | rejected, no input | | | |
-| 6 | Focus change | | any | PAUSED, no dispatch | | | |
+| 6 | Focus change | | next / previous | rejected, no slide | | | |
+| 6 | Focus change | | pointer/click/scroll | works in foreground app | | | |
 | 7 | Unknown config | | any | UNKNOWN, no input | | | |
-| 8 | PowerPoint closed | | any | ADAPTER_UNAVAILABLE / ERROR | | | |
+| 8 | PowerPoint closed | | pointer/click/scroll | continues on desktop | | | |
+| 8 | PowerPoint closed | | next / previous | ADAPTER_UNAVAILABLE, no input | | | |
 | 9 | UIPI mismatch | | any input | INPUT_BLOCKED / ERROR | | | |
+| 10 | Desktop | | diagnose | DESKTOP + monitor bounds | | | |
+| 10 | Desktop | | pointer/click/scroll | works in app | | | |
+| 10 | Desktop | | next / previous | rejected, no slide | | | |
 
 Double-click is deferred in this version and has no matrix row. Do not report a
 missing double-click as a failure.

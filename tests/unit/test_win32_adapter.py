@@ -153,6 +153,78 @@ def presenter_windows() -> dict[int, FakeWindow]:
     }
 
 
+def desktop_windows(
+    monitor_bounds: ScreenRect = PRIMARY, **overrides
+) -> dict[int, FakeWindow]:
+    return {
+        HANDLE: FakeWindow(
+            process_id=200,
+            class_name="Chrome_WidgetWin_1",
+            title="Docs",
+            window_bounds=ScreenRect(100, 100, 1800, 1000),
+            monitor_bounds=monitor_bounds,
+            **overrides,
+        )
+    }
+
+
+def test_desktop_pointer_click_and_scroll_are_allowed() -> None:
+    subject, _, sink, _ = ready(desktop_windows(), expected=TargetKind.DESKTOP)
+    assert subject.execute(PointerMove(10, 20)).ok is True
+    assert subject.execute(Click()).ok is True
+    assert subject.execute(Scroll(2)).ok is True
+    assert sink.calls == [("move", 10, 20), ("click", False), ("wheel", 2)]
+
+
+def test_desktop_navigation_is_rejected() -> None:
+    subject, _, sink, _ = ready(desktop_windows(), expected=TargetKind.DESKTOP)
+    result = subject.execute(NEXT)
+    assert result.error is AdapterError.TARGET_UNAVAILABLE
+    assert sink.calls == []
+
+
+def test_pointer_follows_an_alt_tab_to_the_desktop() -> None:
+    subject, api, sink, _ = ready()
+    api.windows = desktop_windows()
+    api.foreground = HANDLE
+    assert subject.execute(PointerMove(10, 20)).ok is True
+    assert subject.execute(Click()).ok is True
+    assert sink.calls == [("move", 10, 20), ("click", False)]
+
+
+def test_desktop_pointer_follows_a_foreground_change() -> None:
+    subject, api, sink, _ = ready(desktop_windows(), expected=TargetKind.DESKTOP)
+    api.windows = {
+        HANDLE + 1: FakeWindow(
+            process_id=201,
+            class_name="Chrome_WidgetWin_1",
+            title="Other",
+        )
+    }
+    api.foreground = HANDLE + 1
+    assert subject.execute(PointerMove(10, 20)).ok is True
+    assert sink.calls == [("move", 10, 20)]
+
+
+def test_pointer_survives_powerpoint_closing() -> None:
+    subject, api, sink, _ = ready()
+    api.processes = ()
+    api.windows = desktop_windows()
+    api.foreground = HANDLE
+    assert subject.execute(PointerMove(10, 20)).ok is True
+    assert sink.calls == [("move", 10, 20)]
+
+
+def test_desktop_pointer_outside_the_monitor_rejects() -> None:
+    subject, _, sink, _ = ready(
+        desktop_windows(SECONDARY), expected=TargetKind.DESKTOP
+    )
+    result = subject.execute(PointerMove(10, 10))
+    assert result.error is AdapterError.TARGET_CHANGED
+    assert "outside the active monitor" in result.detail
+    assert sink.calls == []
+
+
 @pytest.mark.parametrize(
     ("payload", "expected"),
     [
@@ -333,7 +405,7 @@ def test_pointer_outside_the_revalidated_monitor_rejects_without_input() -> None
     subject, _, sink, _ = ready(normal_windows(SECONDARY))
     result = subject.execute(PointerMove(10, 10))
     assert result.error is AdapterError.TARGET_CHANGED
-    assert "outside the slideshow monitor" in result.detail
+    assert "outside the active monitor" in result.detail
     assert sink.calls == []
 
 

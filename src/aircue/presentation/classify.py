@@ -1,4 +1,4 @@
-"""Classify discovered PowerPoint windows into the D5 target kinds."""
+"""Classify the foreground window into a presentation or desktop target."""
 
 from __future__ import annotations
 
@@ -16,15 +16,22 @@ FULLSCREEN_TOLERANCE_PX = 1
 
 
 def classify_target(discovery: DiscoveryResult, captured_ns: int) -> TargetSnapshot:
-    """Return the only target that the discovered windows support.
+    """Return the only target that the foreground window supports.
 
-    Anything ambiguous, unpaired, hidden, or shaped unlike a slideshow fails
-    closed as UNKNOWN.
+    A non-PowerPoint foreground is the desktop pointer target. Anything
+    ambiguous, unpaired, hidden, or shaped unlike a slideshow fails closed as
+    UNKNOWN.
     """
     windows = [window for window in discovery.windows if window.visible]
-    foreground = next((window for window in windows if window.foreground), None)
-    if foreground is None:
+    foreground = discovery.foreground or next(
+        (window for window in windows if window.foreground), None
+    )
+    if foreground is None or not foreground.visible:
         return _unknown(captured_ns)
+
+    powerpoint_ids = {process.process_id for process in discovery.processes}
+    if foreground.process_id not in powerpoint_ids:
+        return _desktop(captured_ns, foreground)
 
     outputs = [window for window in windows if _is_output(window)]
     if len(outputs) > 1:
@@ -88,6 +95,18 @@ def _is_paired(console: WindowCandidate, output: WindowCandidate) -> bool:
 
 def _unknown(captured_ns: int) -> TargetSnapshot:
     return TargetSnapshot(captured_ns=captured_ns)
+
+
+def _desktop(captured_ns: int, foreground: WindowCandidate) -> TargetSnapshot:
+    return TargetSnapshot(
+        captured_ns=captured_ns,
+        kind=TargetKind.DESKTOP,
+        capabilities=capabilities_for(TargetKind.DESKTOP),
+        process_id=foreground.process_id,
+        window_handle=foreground.handle,
+        monitor_bounds=foreground.monitor_bounds,
+        title=foreground.title,
+    )
 
 
 def _normal_slideshow(captured_ns: int, output: WindowCandidate) -> TargetSnapshot:

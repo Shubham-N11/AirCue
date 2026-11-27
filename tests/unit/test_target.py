@@ -28,6 +28,14 @@ def test_presenter_view_supports_navigation_only() -> None:
     assert capabilities.supports(Capability.POINTER) is False
 
 
+def test_desktop_supports_pointer_only() -> None:
+    capabilities = capabilities_for(TargetKind.DESKTOP)
+    assert capabilities.navigation is False
+    assert capabilities.pointer is True
+    assert capabilities.supports(Capability.NAVIGATION) is False
+    assert capabilities.supports(Capability.POINTER) is True
+
+
 @pytest.mark.parametrize("kind", [TargetKind.EDIT_MODE, TargetKind.UNKNOWN])
 def test_edit_mode_and_unknown_support_nothing(kind: TargetKind) -> None:
     capabilities = capabilities_for(kind)

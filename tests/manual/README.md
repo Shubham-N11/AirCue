@@ -35,7 +35,8 @@ With a deck open and **Slide Show > From Beginning** running:
 6. Show a fist. Expect `PAUSED` and no commands. Hold a thumbs-up 0.25 s.
    Expect `ACTIVE` again.
 7. Pinch to enter pointer mode and move the hand. Expect the cursor on the
-   slideshow monitor only; frame corners stay inside its bounds.
+   active monitor (the slideshow monitor while PowerPoint is foreground); frame
+   corners stay inside its bounds.
 8. Pinch once. Expect exactly one left click immediately after release
    confirmation. Double-click is deferred in this version.
 9. Scroll up and down. Expect wheel movement in the requested direction only.
@@ -47,6 +48,24 @@ With a deck open and **Slide Show > From Beginning** running:
 
 Record Pass/Fail and notes per step, then paste the header, results, and any
 unexpected log records back.
+
+## Desktop pointer outside PowerPoint (global pointer)
+
+Run this with no slideshow, in a browser, editor, or other app:
+
+1. Run `aircue diagnose`. Expect `target=desktop` and that app's monitor bounds.
+2. Run `aircue run` and activate in that app with a thumbs-up held 0.8 s or
+   `Ctrl+Alt+A`.
+3. Pinch to enter pointer mode and move the hand. Expect the cursor to traverse
+   that app's monitor.
+4. Pinch once. Expect exactly one left click in that app, with no cursor drift
+   between release and click.
+5. Enter scroll mode and move the hand up and down. Expect wheel movement in
+   the foreground app.
+6. Rotate an open palm. Expect no slide action and a recorded rejection.
+7. Alt-tab to a second app while pointing. Expect pointer, click, and scroll to
+   follow the foreground app.
+8. Press `Ctrl+Alt+D`. Expect `IDLE` and no further input.
 
 ## Soak test (task 9.6)
 

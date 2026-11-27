@@ -234,17 +234,17 @@ In POINTER_MODE, a valid pinch release before the long-pinch threshold SHALL emi
 
 ### Requirement: Pointer position updates
 
-POINTER_POSITION updates SHALL be emitted only in POINTER_MODE after the pointer pose has acquired tracking in that visit, when the index fingertip landmark is valid and no pinch is closed. Once acquired, a change in finger pose alone SHALL NOT stop pointer updates. Pointer movement alone SHALL NOT emit clicks or mode changes.
+POINTER_POSITION updates SHALL be emitted only in POINTER_MODE after the pointer pose has acquired tracking in that visit, when the index fingertip landmark is valid and the pinch cycle is not engaged (closing, pinched, releasing, or awaiting re-arm). Once acquired, a change in finger pose alone SHALL NOT stop pointer updates. Pointer movement alone SHALL NOT emit clicks or mode changes.
 
 #### Scenario: Pointer movement
 
-- **WHEN** the pointer pose moves while no pinch is closed
+- **WHEN** the pointer pose moves while the pinch cycle is armed
 - **THEN** pointer position updates are emitted
 
 #### Scenario: Pointer movement during pinch
 
-- **WHEN** a pinch is closed
-- **THEN** pointer position updates are suppressed
+- **WHEN** a pinch cycle is engaged, including its release and re-arm phases
+- **THEN** pointer position updates are suppressed until the cycle re-arms
 
 #### Scenario: Pointer movement is not a click
 

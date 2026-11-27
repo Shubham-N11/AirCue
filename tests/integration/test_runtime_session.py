@@ -431,6 +431,31 @@ def test_pointer_mode_moves_the_cursor_on_the_identified_monitor() -> None:
         )
 
 
+def test_desktop_target_points_but_does_not_navigate() -> None:
+    with session(kind=TargetKind.DESKTOP) as (runtime, adapter, clock, tracker):
+        activate(runtime, 100)
+        assert (
+            runtime.handle_event(
+                event(GestureAction.NEXT_SLIDE, 150, Gesture.OPEN_PALM_CLOCKWISE)
+            )
+            is None
+        )
+        assert runtime.state is S.ACTIVE
+
+        runtime.handle_event(
+            event(GestureAction.ENTER_POINTER_MODE, 200, Gesture.PINCH)
+        )
+        assert runtime.state is S.POINTER_MODE
+
+        tracker.observations = (pointer_observation(0.6, 0.3),)
+        runtime.process_frame(frame(300, 1))
+        runtime.tick(at(clock, 300))
+        wait_for(
+            lambda: adapter.executed == [PointerMove(480, 0)],
+            "one mirrored pointer move on the desktop target",
+        )
+
+
 def test_pointer_keeps_tracking_after_the_pose_changes() -> None:
     with session() as (runtime, adapter, clock, tracker):
         activate(runtime, 100)

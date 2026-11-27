@@ -33,8 +33,9 @@ class Win32Adapter:
     """The fail-closed adapter from design.md D5.
 
     Every payload is revalidated against a fresh discovery immediately before
-    synthesis. A changed process, window, kind, focus, or monitor rejects the
-    payload and sends nothing.
+    synthesis. Slideshow navigation keeps its strict process, window, kind,
+    focus, and monitor check. Pointer and scroll input may follow an alt-tab to
+    another app, but still reject a missing or ambiguous foreground target.
     """
 
     def __init__(
@@ -61,30 +62,21 @@ class Win32Adapter:
         cached = self.snapshot()
         if cached.kind is TargetKind.UNKNOWN:
             return AdapterResult(AdapterError.TARGET_UNAVAILABLE, "no fresh presentation target")
-        if not cached.capabilities.supports(_required_capability(payload)):
-            if cached.kind is TargetKind.PRESENTER_VIEW:
-                return AdapterResult(
-                    AdapterError.UNSUPPORTED_PRESENTER_VIEW,
-                    f"{type(payload).__name__} is not available in Presenter View",
-                )
-            return AdapterResult(
-                AdapterError.TARGET_UNAVAILABLE,
-                f"{cached.kind.value} provides no presentation capabilities",
-            )
+        capability = _required_capability(payload)
+        if not cached.capabilities.supports(capability):
+            return self._capability_error(cached.kind, payload)
 
         discovery = self._discovery.discover()
-        if not discovery.available:
+        if isinstance(payload, Navigate) and not discovery.available:
             return AdapterResult(
                 AdapterError.ADAPTER_UNAVAILABLE,
                 "PowerPoint is not running" + _errors(discovery),
             )
-        foreground = next(
-            (window for window in discovery.windows if window.visible and window.foreground),
-            None,
-        )
-        if foreground is None:
+        foreground = discovery.foreground
+        if foreground is None or not foreground.visible:
             return AdapterResult(
-                AdapterError.FOCUS_LOST, "no PowerPoint window is foreground" + _describe(discovery)
+                AdapterError.FOCUS_LOST,
+                "no foreground window is available" + _describe(discovery),
             )
 
         fresh = self._cache.refresh(discovery, self._clock_ns())
@@ -93,19 +85,44 @@ class Win32Adapter:
                 AdapterError.TARGET_UNAVAILABLE,
                 "the foreground window is ambiguous" + _describe(discovery),
             )
-        changed = _changed_fields(cached, fresh, foreground.handle)
-        if changed:
-            return AdapterResult(
-                AdapterError.TARGET_CHANGED,
-                "target changed: " + ", ".join(changed) + _describe(discovery),
-            )
+
+        # A slideshow target keeps its strict identity check. The desktop
+        # pointer deliberately follows the foreground app across alt-tabs.
+        strict = isinstance(payload, Navigate) or (
+            cached.kind is TargetKind.NORMAL_SLIDESHOW
+            and fresh.kind is TargetKind.NORMAL_SLIDESHOW
+        )
+        if strict:
+            changed = _changed_fields(cached, fresh, foreground.handle)
+            if changed:
+                return AdapterResult(
+                    AdapterError.TARGET_CHANGED,
+                    "target changed: " + ", ".join(changed) + _describe(discovery),
+                )
+        elif not fresh.capabilities.supports(capability):
+            return self._capability_error(fresh.kind, payload)
+
         if isinstance(payload, PointerMove) and not _contains(fresh.monitor_bounds, payload):
             return AdapterResult(
                 AdapterError.TARGET_CHANGED,
-                f"({payload.x}, {payload.y}) is outside the slideshow monitor "
+                f"({payload.x}, {payload.y}) is outside the active monitor "
                 f"{fresh.monitor_bounds}",
             )
         return self._synthesize(payload)
+
+    @staticmethod
+    def _capability_error(
+        kind: TargetKind, payload: CommandPayload
+    ) -> AdapterResult:
+        if kind is TargetKind.PRESENTER_VIEW:
+            return AdapterResult(
+                AdapterError.UNSUPPORTED_PRESENTER_VIEW,
+                f"{type(payload).__name__} is not available in Presenter View",
+            )
+        return AdapterResult(
+            AdapterError.TARGET_UNAVAILABLE,
+            f"{kind.value} provides no presentation capabilities",
+        )
 
     def _synthesize(self, payload: CommandPayload) -> AdapterResult:
         match payload:
@@ -158,12 +175,15 @@ def _contains(rect: ScreenRect | None, point: PointerMove) -> bool:
 
 
 def _describe(discovery: DiscoveryResult) -> str:
-    if not discovery.windows:
+    windows = list(discovery.windows)
+    if discovery.foreground is not None and discovery.foreground not in windows:
+        windows.append(discovery.foreground)
+    if not windows:
         return ""
     candidates = " | ".join(
         f"pid={window.process_id} handle={window.handle:#x} class={window.class_name!r} "
         f"title={window.title!r} foreground={window.foreground} monitor={window.monitor_bounds}"
-        for window in discovery.windows
+        for window in windows
     )
     return f"; candidates: {candidates}"
 

@@ -92,22 +92,27 @@ When no frame arrives within 2,000 ms, the system SHALL treat the camera as faul
 
 ### Requirement: Focus loss safety
 
-When PowerPoint loses foreground focus, ACTIVE, POINTER_MODE, and SCROLL_MODE SHALL transition immediately to PAUSED, pending commands and clicks SHALL be canceled, and no input SHALL be sent to another application. Focus restoration alone SHALL NOT resume processing.
+When no identified foreground target is available, ACTIVE, POINTER_MODE, and SCROLL_MODE SHALL transition immediately to PAUSED, pending commands and clicks SHALL be canceled, and no input SHALL be sent. A foreground change to another identified application is a target change: pointer, click, and scroll follow the new DESKTOP target while navigation is rejected. Focus restoration alone SHALL NOT resume processing.
 
 #### Scenario: Focus lost during presentation
 
-- **WHEN** another application becomes foreground
+- **WHEN** the foreground target becomes unknown
 - **THEN** navigation, pointer, click, and scroll output stop and the application enters PAUSED
+
+#### Scenario: Another app becomes foreground
+
+- **WHEN** another identified app becomes foreground
+- **THEN** the target becomes DESKTOP, pointer and click remain available, navigation is rejected, and the application does not pause
 
 #### Scenario: Focus returns
 
 - **WHEN** the slideshow returns to the foreground while PAUSED
 - **THEN** the application remains PAUSED until a deliberate thumbs-up resume succeeds
 
-#### Scenario: No input to another application
+#### Scenario: No input to the wrong application
 
 - **WHEN** focus changes between validation and input synthesis
-- **THEN** the adapter cancels the input and reports FOCUS_LOST
+- **THEN** the adapter revalidates against the current foreground target and never sends input to the old window
 
 ### Requirement: Presentation adapter failure
 

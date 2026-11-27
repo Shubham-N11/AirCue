@@ -190,3 +190,43 @@ def test_a_background_editor_does_not_block_a_normal_slideshow() -> None:
     snapshot = classify(editor, output)
     assert snapshot.kind is TargetKind.NORMAL_SLIDESHOW
     assert snapshot.window_handle == 1
+
+
+def test_a_non_powerpoint_foreground_is_a_desktop_target() -> None:
+    background = window(9)
+    browser = window(
+        1,
+        process_id=200,
+        class_name="Chrome_WidgetWin_1",
+        title="Docs",
+        foreground=True,
+        window_bounds=ScreenRect(100, 100, 1800, 1000),
+        monitor_bounds=SECONDARY,
+    )
+    discovery = DiscoveryResult(
+        processes=(ProcessInfo(PID, "POWERPNT.EXE"),),
+        windows=(background,),
+        foreground=browser,
+    )
+    snapshot = classify_target(discovery, 5)
+
+    assert snapshot.kind is TargetKind.DESKTOP
+    assert snapshot.capabilities == capabilities_for(TargetKind.DESKTOP)
+    assert snapshot.process_id == 200
+    assert snapshot.window_handle == 1
+    assert snapshot.monitor_bounds == SECONDARY
+    assert snapshot.title == "Docs"
+
+
+def test_a_desktop_foreground_does_not_need_powerpoint() -> None:
+    browser = window(1, process_id=200, class_name="Chrome_WidgetWin_1")
+    discovery = DiscoveryResult((), (), foreground=browser)
+    snapshot = classify_target(discovery, 5)
+    assert snapshot.kind is TargetKind.DESKTOP
+
+
+def test_a_hidden_desktop_foreground_is_unknown() -> None:
+    browser = window(1, process_id=200, visible=False)
+    discovery = DiscoveryResult((), (), foreground=browser)
+    snapshot = classify_target(discovery, 5)
+    assert snapshot.kind is TargetKind.UNKNOWN

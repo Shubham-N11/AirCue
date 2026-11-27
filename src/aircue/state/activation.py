@@ -60,7 +60,7 @@ class ActivationController:
                 state,
                 source,
                 ActivationRejection.TARGET_NOT_READY,
-                "no foreground presentation target is available",
+                "no foreground target is available",
             )
         if not is_activatable(kind):
             return self._reject(

@@ -26,7 +26,7 @@ class Navigate:
 
 @dataclass(frozen=True)
 class PointerMove:
-    """Absolute virtual-screen coordinates on the slideshow monitor."""
+    """Absolute virtual-screen coordinates on the active target monitor."""
 
     x: int
     y: int

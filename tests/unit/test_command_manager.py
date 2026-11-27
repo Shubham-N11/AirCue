@@ -12,6 +12,7 @@ S = InteractionState
 C = Command
 FULL = capabilities_for(TargetKind.NORMAL_SLIDESHOW)
 PRESENTER = capabilities_for(TargetKind.PRESENTER_VIEW)
+DESKTOP = capabilities_for(TargetKind.DESKTOP)
 NONE = TargetCapabilities()
 ALL_STATES = list(InteractionState)
 ALL_COMMANDS = list(Command)
@@ -104,6 +105,20 @@ def test_presenter_view_rejects_pointer_commands() -> None:
         assert decision.allowed is False
         assert decision.rejection is CommandRejection.CAPABILITY
         assert "pointer" in decision.reason
+
+
+def test_desktop_allows_pointer_commands() -> None:
+    for command in POINTER_COMMANDS:
+        state = next(iter(ALLOWED_STATES[command]))
+        assert manager().validate(command, state, DESKTOP).allowed is True
+
+
+def test_desktop_rejects_navigation() -> None:
+    for command in NAVIGATION_COMMANDS:
+        decision = manager().validate(command, S.ACTIVE, DESKTOP)
+        assert decision.allowed is False
+        assert decision.rejection is CommandRejection.CAPABILITY
+        assert "navigation" in decision.reason
 
 
 @pytest.mark.parametrize("kind", [TargetKind.EDIT_MODE, TargetKind.UNKNOWN])

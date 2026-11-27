@@ -1,4 +1,4 @@
-"""Normalized pointer smoothing and mapping to the identified slideshow monitor."""
+"""Normalized pointer smoothing and mapping to the identified monitor."""
 
 from __future__ import annotations
 

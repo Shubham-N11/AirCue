@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Execute only validated presentation commands against a confidently identified PowerPoint target on Windows, with compatibility, focus, ordering, timeout, and failure rules that prevent input from reaching the wrong application or monitor.
+Execute only validated presentation commands against a confidently identified PowerPoint or desktop target on Windows, with compatibility, focus, ordering, timeout, and failure rules that prevent input from reaching the wrong application or monitor.
 
 ## ADDED Requirements
 
@@ -17,7 +17,7 @@ The presentation adapter SHALL accept only validated semantic commands from the 
 
 ### Requirement: PowerPoint discovery
 
-The adapter SHALL detect running PowerPoint processes and SHALL report presentation control as unavailable when no supported process is found or process access fails.
+The adapter SHALL detect running PowerPoint processes and SHALL report PowerPoint presentation control as unavailable when no supported process is found or process access fails. Discovery SHALL also report the current foreground window so that a non-PowerPoint app can serve as a DESKTOP pointer target.
 
 #### Scenario: PowerPoint running
 
@@ -27,11 +27,11 @@ The adapter SHALL detect running PowerPoint processes and SHALL report presentat
 #### Scenario: PowerPoint absent
 
 - **WHEN** no PowerPoint process is running
-- **THEN** the adapter reports unavailable without crashing
+- **THEN** the adapter reports PowerPoint as unavailable without crashing and still reports the foreground desktop target
 
 ### Requirement: Presentation target identification
 
-The adapter SHALL classify the presentation target as NORMAL_SLIDESHOW, PRESENTER_VIEW, EDIT_MODE, or UNKNOWN using process ownership, foreground status, visibility, window class/title signals, full-screen monitor bounds, and presenter-console/output pairing.
+The adapter SHALL classify the foreground target as NORMAL_SLIDESHOW, PRESENTER_VIEW, EDIT_MODE, DESKTOP, or UNKNOWN using process ownership, foreground status, visibility, window class/title signals, full-screen monitor bounds, and presenter-console/output pairing.
 
 #### Scenario: Normal slideshow identified
 
@@ -47,6 +47,11 @@ The adapter SHALL classify the presentation target as NORMAL_SLIDESHOW, PRESENTE
 
 - **WHEN** the foreground PowerPoint window is an editor with no slideshow output
 - **THEN** the target is classified as EDIT_MODE
+
+#### Scenario: Desktop app identified
+
+- **WHEN** the foreground window does not belong to a PowerPoint process
+- **THEN** the target is classified as DESKTOP with that window's monitor bounds
 
 #### Scenario: Unknown configuration
 
@@ -85,6 +90,25 @@ For a PRESENTER_VIEW target, slide navigation SHALL be supported when the foregr
 
 - **WHEN** a scroll command is submitted with a PRESENTER_VIEW target
 - **THEN** no wheel input is sent and UNSUPPORTED_PRESENTER_VIEW is returned
+
+### Requirement: Desktop behavior
+
+For a DESKTOP target, activation, pointer, click, and scroll SHALL be supported against the current foreground app, without requiring PowerPoint or a slideshow. Slide navigation SHALL be rejected and SHALL send no input. Presenter View remains navigation-only, and edit mode remains non-activatable with no capabilities.
+
+#### Scenario: Pointer in another app
+
+- **WHEN** the target is DESKTOP and a valid pointer command arrives in POINTER_MODE
+- **THEN** the cursor moves on that app's monitor
+
+#### Scenario: Desktop navigation rejected
+
+- **WHEN** a next-slide command is submitted with a DESKTOP target
+- **THEN** no slide action occurs and the rejection is recorded
+
+#### Scenario: PowerPoint closes while pointing
+
+- **WHEN** PowerPoint exits and another app becomes foreground in POINTER_MODE
+- **THEN** pointer and click continue against the DESKTOP target
 
 ### Requirement: Extended displays
 
@@ -148,12 +172,12 @@ The adapter SHALL expose a target snapshot containing process ID, window handle 
 
 ### Requirement: Target revalidation
 
-Every input SHALL be preceded by revalidation of process ID, window handle, target kind, foreground status, and monitor bounds. A changed target SHALL cause TARGET_CHANGED or FOCUS_LOST and SHALL send no input.
+Every input SHALL be preceded by revalidation of the current foreground window and monitor bounds. Slide navigation SHALL also revalidate process ID, window handle, and target kind, and SHALL fail closed on any change. A missing or ambiguous foreground target SHALL cause TARGET_UNAVAILABLE or FOCUS_LOST and SHALL send no input. Pointer, click, and scroll follow the foreground app and SHALL NOT be tied to the identity of the previous sample.
 
 #### Scenario: Focus changes during dispatch
 
 - **WHEN** the foreground window changes after validation but before input synthesis
-- **THEN** the adapter cancels the input and returns FOCUS_LOST
+- **THEN** the adapter revalidates against the new foreground target and never sends input to the old window
 
 #### Scenario: Window handle changes
 
@@ -162,7 +186,7 @@ Every input SHALL be preceded by revalidation of process ID, window handle, targ
 
 ### Requirement: Focus validation
 
-Input synthesis SHALL occur only when the intended PowerPoint target is foreground. Focus loss SHALL stop dispatch and require deliberate resume; focus restoration alone SHALL NOT dispatch a queued command.
+Input synthesis SHALL occur only when the intended foreground target is available: the identified PowerPoint window for navigation, or the current foreground app for pointer, click, and scroll. Focus loss SHALL stop dispatch and require deliberate resume; focus restoration alone SHALL NOT dispatch a queued command.
 
 #### Scenario: Focus lost
 
@@ -190,12 +214,12 @@ Each accepted next-slide or previous-slide command SHALL produce exactly one sli
 
 ### Requirement: Pointer movement
 
-Pointer commands SHALL move the system cursor to the requested screen coordinate only while POINTER_MODE is active, the target is NORMAL_SLIDESHOW, and the target is foreground.
+Pointer commands SHALL move the system cursor to the requested screen coordinate only while POINTER_MODE is active, the target reports pointer capability, and the target is foreground.
 
 #### Scenario: Pointer movement
 
-- **WHEN** a valid pointer position arrives in POINTER_MODE with a focused normal slideshow
-- **THEN** the cursor moves to the mapped slideshow-monitor coordinate
+- **WHEN** a valid pointer position arrives in POINTER_MODE with a focused target that reports pointer capability
+- **THEN** the cursor moves to the mapped active-monitor coordinate
 
 #### Scenario: Pointer command without focus
 
@@ -204,7 +228,7 @@ Pointer commands SHALL move the system cursor to the requested screen coordinate
 
 ### Requirement: Click and double-click
 
-Click commands SHALL synthesize one left-button click at the current cursor position, and double-click commands SHALL synthesize one double-click, only while POINTER_MODE is active, the target is NORMAL_SLIDESHOW, and the target is foreground. The adapter's double-click synthesis SHALL remain available but dormant: no gesture emits DOUBLE_CLICK in this version.
+Click commands SHALL synthesize one left-button click at the current cursor position, and double-click commands SHALL synthesize one double-click, only while POINTER_MODE is active, the target reports pointer capability, and the target is foreground. The adapter's double-click synthesis SHALL remain available but dormant: no gesture emits DOUBLE_CLICK in this version.
 
 #### Scenario: Single click
 
@@ -216,14 +240,14 @@ Click commands SHALL synthesize one left-button click at the current cursor posi
 - **WHEN** a DOUBLE_CLICK command is accepted
 - **THEN** one double-click is synthesized without an extra single click
 
-#### Scenario: Click in a non-normal target
+#### Scenario: Click in a non-pointer target
 
 - **WHEN** a click command is submitted for PRESENTER_VIEW, EDIT_MODE, or UNKNOWN
 - **THEN** no click is synthesized
 
 ### Requirement: Scroll
 
-Scroll commands SHALL synthesize vertical mouse-wheel input only while SCROLL_MODE is active, the target is NORMAL_SLIDESHOW, and the target is foreground, using the direction and amount supplied by the command.
+Scroll commands SHALL synthesize vertical mouse-wheel input only while SCROLL_MODE is active, the target reports pointer capability, and the target is foreground, using the direction and amount supplied by the command.
 
 #### Scenario: Scroll up
 
@@ -312,18 +336,18 @@ Adapter failures SHALL be returned as structured errors. FOCUS_LOST, TARGET_CHAN
 
 ### Requirement: Input isolation
 
-The adapter SHALL NOT send input to any window other than the validated PowerPoint target, including when focus changes between validation and dispatch.
+The adapter SHALL send slide navigation only to the validated PowerPoint target, and pointer, click, and scroll only to the current foreground target. It SHALL NOT send input to a background window when focus changes between validation and dispatch.
 
 #### Scenario: Focus changes during dispatch
 
 - **WHEN** another application becomes foreground after validation but before input synthesis
-- **THEN** the adapter revalidates and cancels the input
+- **THEN** the adapter revalidates against the new foreground target and never sends input to the old window
 
 ### Requirement: PowerPoint closure
 
-When PowerPoint exits while the adapter is attached, the adapter SHALL report ADAPTER_UNAVAILABLE, send no further input, and the state layer SHALL enter ERROR.
+When PowerPoint exits, slide navigation SHALL fail closed with ADAPTER_UNAVAILABLE and SHALL send no slide input. Pointer, click, and scroll SHALL continue only when a foreground DESKTOP target is available.
 
 #### Scenario: PowerPoint closes mid-presentation
 
-- **WHEN** PowerPoint exits while the adapter is attached
-- **THEN** the adapter reports ADAPTER_UNAVAILABLE and the state layer enters ERROR
+- **WHEN** PowerPoint exits while a slideshow target is active
+- **THEN** slide navigation reports ADAPTER_UNAVAILABLE, no slide action occurs, and pointer input follows the new foreground target if one exists

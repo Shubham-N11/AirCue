@@ -50,7 +50,7 @@ INITIALIZING SHALL transition to IDLE when camera, configuration, and adapter cl
 
 ### Requirement: Deliberate activation
 
-IDLE SHALL transition to ACTIVE only after a deliberate thumbs-up hold of at least 800 ms or the activation hotkey, together with a confidently identified presentation target. Hand presence alone SHALL NOT activate the application.
+IDLE SHALL transition to ACTIVE only after a deliberate thumbs-up hold of at least 800 ms or the activation hotkey, together with a confidently identified foreground target: a normal slideshow, Presenter View, or a desktop app. Hand presence alone SHALL NOT activate the application.
 
 #### Scenario: Hand present without activation gesture
 
@@ -69,17 +69,22 @@ IDLE SHALL transition to ACTIVE only after a deliberate thumbs-up hold of at lea
 
 #### Scenario: Activation without a target
 
-- **WHEN** activation is attempted while PowerPoint is in edit mode or the target is unknown
+- **WHEN** activation is attempted while PowerPoint is in edit mode or the foreground target is unknown
 - **THEN** the application remains in IDLE and displays the reason
 
 ### Requirement: Capability gating
 
-Mode entry and presentation commands SHALL be gated by the identified target's capabilities. Pointer, click, and scroll SHALL be unavailable in PRESENTER_VIEW, EDIT_MODE, and UNKNOWN targets.
+Mode entry and presentation commands SHALL be gated by the identified target's capabilities. Pointer, click, and scroll SHALL be available in NORMAL_SLIDESHOW and DESKTOP targets, and unavailable in PRESENTER_VIEW, EDIT_MODE, and UNKNOWN targets. Slide navigation SHALL be available only in NORMAL_SLIDESHOW and PRESENTER_VIEW.
 
 #### Scenario: Presenter View activation
 
 - **WHEN** activation succeeds with a PRESENTER_VIEW target
 - **THEN** the application enters ACTIVE with navigation only
+
+#### Scenario: Desktop activation
+
+- **WHEN** activation succeeds with a DESKTOP target
+- **THEN** the application enters ACTIVE with pointer capability only
 
 #### Scenario: Pointer entry in Presenter View
 
@@ -136,16 +141,21 @@ Transient tracking loss SHALL freeze pointer, click, and scroll output without c
 
 ### Requirement: Focus loss
 
-When PowerPoint loses foreground focus, ACTIVE, POINTER_MODE, and SCROLL_MODE SHALL transition immediately to PAUSED, pending commands SHALL be canceled, and no input SHALL be sent to another application. Resume SHALL require a thumbs-up after the target is foreground and revalidated.
+When no identified foreground target is available, ACTIVE, POINTER_MODE, and SCROLL_MODE SHALL transition immediately to PAUSED, pending commands SHALL be canceled, and no input SHALL be sent. A foreground change to another identified target is not focus loss: the target kind changes, pointer input follows the new foreground app, and commands the new target cannot support are rejected. Resume SHALL require a thumbs-up after a valid target is foreground and revalidated.
 
 #### Scenario: Focus lost during navigation
 
-- **WHEN** another application becomes foreground while ACTIVE
+- **WHEN** the foreground target becomes unknown while ACTIVE
 - **THEN** the application enters PAUSED and cancels pending commands
+
+#### Scenario: Another app becomes foreground
+
+- **WHEN** another app becomes foreground while ACTIVE
+- **THEN** the target becomes DESKTOP without a pause, slide navigation is rejected, and pointer mode remains available
 
 #### Scenario: Focus returns without resume
 
-- **WHEN** the slideshow returns to the foreground while PAUSED
+- **WHEN** a valid slideshow returns to the foreground while PAUSED
 - **THEN** the application remains PAUSED and sends no command
 
 #### Scenario: Resume after focus recovery

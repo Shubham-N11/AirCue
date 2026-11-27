@@ -70,6 +70,13 @@ def test_presenter_view_reports_navigation_only() -> None:
     assert "pointer" not in text
 
 
+def test_desktop_reports_pointer_only() -> None:
+    text = format_status(status(S.ACTIVE, TargetKind.DESKTOP))
+    assert "target: desktop" in text
+    assert "capabilities: pointer" in text
+    assert "navigation" not in text
+
+
 def test_modes_show_their_name_and_full_capabilities() -> None:
     for state in (S.POINTER_MODE, S.SCROLL_MODE):
         text = format_status(status(state, TargetKind.NORMAL_SLIDESHOW))

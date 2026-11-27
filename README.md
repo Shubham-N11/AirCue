@@ -52,9 +52,9 @@ pip install -e ".[dev]"
    aircue diagnose
    ```
 
-   The last line reports `target=normal_slideshow` or `target=presenter_view`
-   with the available capabilities. `edit_mode` and `unknown` targets cannot be
-   controlled.
+   The last line reports `target=normal_slideshow`, `target=presenter_view`, or
+   `target=desktop` with the available capabilities. `edit_mode` and `unknown`
+   targets cannot be controlled.
 
 5. Start AirCue and activate it with a thumbs-up hold or `Ctrl+Alt+A`:
 
@@ -93,8 +93,9 @@ exits with code 3.
 | Exit AirCue | Shaka held 1.5 s, or `Ctrl+Alt+Q` |
 
 A pinch release dispatches one click immediately. Double-click is deferred to a
-later version. Pointer, click, and scroll are unavailable in PowerPoint's
-Presenter View; navigation still works there. Edit mode and unknown targets are
+later version. Pointer, click, and scroll work device-wide in any foreground
+app, including outside PowerPoint. Slide navigation requires a normal
+slideshow; Presenter View is navigation-only. Edit mode and unknown targets are
 refused.
 
 ## Configuration

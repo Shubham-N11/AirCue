@@ -36,6 +36,7 @@ class DiscoveryResult:
     processes: tuple[ProcessInfo, ...]
     windows: tuple[WindowCandidate, ...]
     errors: tuple[str, ...] = ()
+    foreground: WindowCandidate | None = None
 
     @property
     def available(self) -> bool:
@@ -74,9 +75,6 @@ class PowerPointDiscovery:
         except OSError as error:
             return DiscoveryResult((), (), (f"process enumeration failed: {error}",))
 
-        if not processes:
-            return DiscoveryResult((), ())
-
         errors: list[str] = []
         try:
             handles = self._api.enumerate_windows()
@@ -84,25 +82,47 @@ class PowerPointDiscovery:
             return DiscoveryResult(processes, (), (f"window enumeration failed: {error}",))
 
         process_ids = {process.process_id for process in processes}
-        foreground = self._api.foreground_window()
+        foreground_handle = self._api.foreground_window()
         windows: list[WindowCandidate] = []
+        foreground: WindowCandidate | None = None
         for handle in handles:
             try:
                 process_id = self._api.window_process_id(handle)
                 if process_id not in process_ids:
                     continue
-                windows.append(
-                    WindowCandidate(
-                        process_id=process_id,
-                        handle=handle,
-                        class_name=self._api.class_name(handle),
-                        title=self._api.window_text(handle),
-                        visible=self._api.is_visible(handle),
-                        foreground=handle == foreground,
-                        window_bounds=self._api.window_rect(handle),
-                        monitor_bounds=self._api.monitor_rect(handle),
-                    )
-                )
+                candidate = self._candidate(handle, process_id, foreground_handle)
+                windows.append(candidate)
+                if handle == foreground_handle:
+                    foreground = candidate
             except OSError as error:
                 errors.append(f"window {handle:#x} access failed: {error}")
-        return DiscoveryResult(processes, tuple(windows), tuple(errors))
+
+        # The foreground app is the desktop pointer target when it is not
+        # PowerPoint, so inspect it even when no PowerPoint process owns it.
+        if foreground is None and foreground_handle:
+            try:
+                process_id = self._api.window_process_id(foreground_handle)
+                foreground = self._candidate(
+                    foreground_handle, process_id, foreground_handle
+                )
+            except OSError as error:
+                errors.append(
+                    f"foreground window {foreground_handle:#x} access failed: {error}"
+                )
+        return DiscoveryResult(
+            processes, tuple(windows), tuple(errors), foreground
+        )
+
+    def _candidate(
+        self, handle: int, process_id: int, foreground_handle: int
+    ) -> WindowCandidate:
+        return WindowCandidate(
+            process_id=process_id,
+            handle=handle,
+            class_name=self._api.class_name(handle),
+            title=self._api.window_text(handle),
+            visible=self._api.is_visible(handle),
+            foreground=handle == foreground_handle,
+            window_bounds=self._api.window_rect(handle),
+            monitor_bounds=self._api.monitor_rect(handle),
+        )

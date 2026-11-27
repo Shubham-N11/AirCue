@@ -62,7 +62,7 @@ Recognize the fixed vocabulary from landmark geometry and motion: finger extensi
 
 The recognizer emits semantic events such as `NEXT_SLIDE`, `PAUSE_TRACKING`, `RESUME_TRACKING`, `ACTIVATE`, `ENTER_POINTER_MODE`, `CLICK_CANDIDATE`, and `EXIT_REQUEST`. A single `CommandManager` validates each event against the current state and emits a command only when allowed. The recognizer has no reference to the presentation adapter.
 
-Activation is never automatic. In `IDLE`, a deliberate thumbs-up hold of 800 ms or the activation hotkey (`Ctrl+Alt+A` by default) is required, and the presentation target must be confidently identified. Hand presence alone does nothing. A non-activating status overlay shows the current state, target kind, available capabilities, activation prompt in `IDLE`, resume prompt in `PAUSED`, and fault reason. It must never take foreground focus or intercept input.
+Activation is never automatic. In `IDLE`, a deliberate thumbs-up hold of 800 ms or the activation hotkey (`Ctrl+Alt+A` by default) is required, and a foreground target (slideshow, Presenter View, or desktop) must be confidently identified. Hand presence alone does nothing. A non-activating status overlay shows the current state, target kind, available capabilities, activation prompt in `IDLE`, resume prompt in `PAUSED`, and fault reason. It must never take foreground focus or intercept input.
 
 The state machine uses an explicit transition table. `POINTER_MODE` and `SCROLL_MODE` are entered only from `ACTIVE` and exit only to `ACTIVE` (or to `PAUSED`, `IDLE`, `EXITING`, or `ERROR` on safety events). There is no direct pointer-to-scroll or scroll-to-pointer transition.
 
@@ -131,7 +131,7 @@ Tracking loss behavior:
 - Over 1,000 ms: `ACTIVE`, `POINTER_MODE`, `SCROLL_MODE`, or `PAUSED` transitions to `IDLE`. `IDLE` remains `IDLE`; `ERROR` and `EXITING` are unaffected.
 - After recovery, the user must re-arm gestures and, if the state is `IDLE`, deliberately activate. No command is replayed.
 
-Focus loss behavior: `ACTIVE`, `POINTER_MODE`, or `SCROLL_MODE` transitions immediately to `PAUSED`, pending commands are canceled, and no input is sent to the new foreground application. `IDLE` stays `IDLE`; `PAUSED` stays `PAUSED`; `ERROR` stays `ERROR`. Resume requires a thumbs-up after the target is foreground and revalidated.
+Focus loss behavior: when no identified foreground target is available, `ACTIVE`, `POINTER_MODE`, or `SCROLL_MODE` transitions immediately to `PAUSED`, pending commands are canceled, and no input is sent. A foreground change to another identified application is a target change, not focus loss: pointer, click, and scroll follow the new `DESKTOP` target while navigation is rejected. `IDLE` stays `IDLE`; `PAUSED` stays `PAUSED`; `ERROR` stays `ERROR`. Resume requires a thumbs-up after a valid target is foreground and revalidated.
 
 Shutdown behavior: the exit hotkey (`Ctrl+Alt+Q` by default) or a sustained shaka moves any non-terminated state to `EXITING`; the runtime stops accepting commands, cancels pending commands, stops capture, joins workers with bounded timeouts, releases the camera and Win32 resources, and terminates. The status overlay closes last.
 
@@ -148,15 +148,16 @@ The command worker is selected instead of synchronous adapter execution so a slo
 
 **Alternatives considered:** Synchronous adapter execution on the state thread is simpler but can block pause/exit handling; a thread per stage adds synchronization and queue latency; multiprocessing adds startup, IPC, and packaging cost; asyncio does not help native CV work or Win32 calls.
 
-### D5. PowerPoint target model and win32/ctypes adapter, fail closed
+### D5. Presentation and desktop target model with win32/ctypes adapter, fail closed
 
-The adapter discovers `POWERPNT.EXE`, enumerates top-level windows owned by that process, and classifies the presentation target into one of four kinds:
+The adapter discovers `POWERPNT.EXE`, enumerates top-level windows owned by that process, and inspects the current foreground window. The foreground window is classified into one of five kinds:
 
 | Target kind | Navigation | Pointer/click/scroll | Notes |
 |---|---|---|---|
 | `NORMAL_SLIDESHOW` | supported | supported | Full-screen slideshow window foreground on a monitor |
 | `PRESENTER_VIEW` | supported | rejected | Presenter console foreground; slideshow output on another monitor |
 | `EDIT_MODE` | rejected | rejected | PowerPoint editor, no slideshow output |
+| `DESKTOP` | rejected | supported | Any other foreground app; pointer works device-wide |
 | `UNKNOWN` | rejected | rejected | Ambiguous ownership, window shape, or monitor mapping |
 
 Target identification uses process ownership, foreground status, visibility, window class/title signals, full-screen bounds against a monitor, and presenter-console/output pairing. A target snapshot records process ID, window handle(s), monitor rectangle, target kind, capabilities, presentation title if available, and capture time. The snapshot is refreshed by the command worker at least every 250 ms; a snapshot older than 1,000 ms is treated as unknown, reported as `TARGET_UNAVAILABLE`, and the state layer enters `PAUSED` without dispatching anything.
@@ -167,7 +168,9 @@ Presenter View: navigation is supported when the foreground window belongs to Po
 
 Edit mode: activation is rejected and no input is sent. Unknown configuration: fail closed, report diagnostics listing candidate process/window/class/monitor data, and send nothing.
 
-Every input is preceded by an immediate revalidation of process ID, window handle, target kind, foreground status, and monitor bounds. If anything changed, the adapter returns `TARGET_CHANGED` or `FOCUS_LOST` and sends no input. The adapter uses `ctypes` and Win32 APIs only; no COM dependency in v1.
+Desktop: a foreground window that does not belong to PowerPoint is pointer-only. Activation is allowed, so pointer and click work in browsers, editors, and other apps without a slideshow; navigation stays slideshow-only and is rejected. The pointer target follows the foreground window and its monitor across alt-tabs, including PowerPoint closing.
+
+Every input is preceded by an immediate revalidation. Navigation keeps the strict process ID, window handle, target kind, foreground status, and monitor-bound check; any change returns `TARGET_CHANGED` or `FOCUS_LOST` and sends no input. Pointer, click, and scroll revalidate the current foreground window and monitor; a missing or ambiguous foreground returns `TARGET_UNAVAILABLE` and sends nothing. Pointer identity is intentionally not pinned across alt-tabs so the cursor can be used device-wide. The adapter uses `ctypes` and Win32 APIs only; no COM dependency in v1.
 
 **Alternatives considered:** PowerPoint COM automation gives richer state but adds a dependency, can block, and is not uniformly available. COM can be added behind the same adapter interface later if window heuristics fail validation. UI Automation has similar cost and fragility.
 
@@ -223,7 +226,7 @@ GPU acceleration remains optional. The core installation is CPU-only; a GPU depe
 
 **Pointer pose:** index finger extended, thumb extended, thumb-tip to index-tip separation greater than 0.40 palm units, middle/ring/pinky curled, and all required landmarks valid above the confidence threshold. The pointer source is the index fingertip, and the normalized image x is mirrored to the user's left-to-right view before mapping. A pointer pose with insufficient separation is not a valid pointer pose; it cannot move the cursor or trigger a mode change. The pose acquires pointer tracking: after it is acquired, pose changes alone do not stop cursor movement, but two consecutive frames without a valid index fingertip freeze the cursor. A per-machine `pointer.require_index_extension: false` option skips the index measurement when a finger pointing at the camera is foreshortened enough to read as bent; the other fingers and separation still gate the pose.
 
-**Pinch cycle:** initiation when thumb-tip to index-tip distance is below 0.22 palm units for 100 ms; release when distance is above 0.32 for 100 ms; neutral re-arm when distance is above 0.40 for 300 ms. The hysteresis band prevents jitter from producing repeated clicks. A pinch is only valid when the required landmarks are present and confident; partial occlusion freezes the pointer and cannot produce a click or mode change.
+**Pinch cycle:** initiation when thumb-tip to index-tip distance is below 0.22 palm units for 100 ms; release when distance is above 0.32 for 100 ms; neutral re-arm when distance is above 0.40 for 300 ms. The hysteresis band prevents jitter from producing repeated clicks. A pinch is only valid when the required landmarks are present and confident; partial occlusion freezes the pointer and cannot produce a click or mode change. The pointer is suppressed for the whole cycle: closing, pinched, releasing, and awaiting re-arm all freeze the cursor, so the click cannot land after the hand has already drifted the pointer. Movement resumes only once the pinch re-arms.
 
 **Mode entry:** a pinch confirmed in `ACTIVE` enters `POINTER_MODE` and is consumed. It cannot also produce a click or a long-pinch exit. The user must release and re-arm before the first click or exit.
 

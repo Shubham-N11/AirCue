@@ -10,6 +10,7 @@ class TargetKind(StrEnum):
     NORMAL_SLIDESHOW = "normal_slideshow"
     PRESENTER_VIEW = "presenter_view"
     EDIT_MODE = "edit_mode"
+    DESKTOP = "desktop"
     UNKNOWN = "unknown"
 
 
@@ -31,6 +32,7 @@ _CAPABILITIES: dict[TargetKind, TargetCapabilities] = {
     TargetKind.NORMAL_SLIDESHOW: TargetCapabilities(navigation=True, pointer=True),
     TargetKind.PRESENTER_VIEW: TargetCapabilities(navigation=True),
     TargetKind.EDIT_MODE: TargetCapabilities(),
+    TargetKind.DESKTOP: TargetCapabilities(pointer=True),
     TargetKind.UNKNOWN: TargetCapabilities(),
 }
 
@@ -41,8 +43,12 @@ def capabilities_for(kind: TargetKind) -> TargetCapabilities:
 
 
 def is_activatable(kind: TargetKind) -> bool:
-    """Only an identified slideshow or presenter target may be activated."""
-    return kind in (TargetKind.NORMAL_SLIDESHOW, TargetKind.PRESENTER_VIEW)
+    """Slideshows, Presenter View, and the desktop may be activated."""
+    return kind in (
+        TargetKind.NORMAL_SLIDESHOW,
+        TargetKind.PRESENTER_VIEW,
+        TargetKind.DESKTOP,
+    )
 
 
 @dataclass(frozen=True)
@@ -57,7 +63,7 @@ class ScreenRect:
 
 @dataclass(frozen=True)
 class TargetSnapshot:
-    """A point-in-time description of the presentation target."""
+    """A point-in-time description of the active target."""
 
     captured_ns: int
     kind: TargetKind = TargetKind.UNKNOWN
