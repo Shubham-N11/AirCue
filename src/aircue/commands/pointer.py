@@ -95,7 +95,7 @@ def check_pointer_movement(
     if pinch_engaged:
         return PointerDecision(
             PointerRejection.PINCH_ENGAGED,
-            "the pinch cycle suppresses pointer movement until the hand re-arms",
+            "the pinch suppresses pointer movement until the hand re-arms",
         )
     return PointerDecision()
 

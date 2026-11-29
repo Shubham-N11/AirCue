@@ -69,7 +69,7 @@ When the pointer source is lost or invalid for two consecutive frames, the syste
 
 ### Requirement: Pointer movement preconditions
 
-Pointer movement SHALL be emitted only in POINTER_MODE, after the pointer pose has acquired tracking in that visit, with a valid index-fingertip landmark, a valid target capability, and no engaged pinch cycle (closing, pinched, releasing, or awaiting re-arm). Once acquired, a change in finger pose alone SHALL NOT stop pointer movement. Pointer movement alone SHALL NOT produce a click, mode change, or scroll.
+Pointer movement SHALL be emitted only in POINTER_MODE, after the pointer pose has acquired tracking in that visit, with a valid index-fingertip landmark, a valid target capability, and no pinch in progress (from the pointer-pose separation through re-arm). Once acquired, a change in finger pose alone SHALL NOT stop pointer movement. Pointer movement alone SHALL NOT produce a click, mode change, or scroll.
 
 #### Scenario: Valid movement
 
@@ -78,8 +78,8 @@ Pointer movement SHALL be emitted only in POINTER_MODE, after the pointer pose h
 
 #### Scenario: Movement during pinch
 
-- **WHEN** a pinch cycle is engaged, including its release and re-arm phases
-- **THEN** pointer movement is suppressed until the cycle re-arms
+- **WHEN** the thumb and index close toward a pinch from the pointer-pose separation, or a pinch cycle is engaged, including its release and re-arm phases
+- **THEN** pointer movement is suppressed until the hand re-arms, so the click stays anchored where the hand pointed
 
 #### Scenario: Movement cannot click
 

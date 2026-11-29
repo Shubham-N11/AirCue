@@ -54,6 +54,7 @@ from aircue.vision.types import (
     THUMB_MCP,
     THUMB_TIP,
     HandObservation,
+    Landmark,
 )
 from tests.fixtures.landmarks import BASE_POSE, make_landmarks, make_observation
 
@@ -391,6 +392,22 @@ def pointer_observation(
     )
 
 
+def pinch_approach_observation(
+    x: float = 0.55, y: float = 0.30
+) -> HandObservation:
+    """Pointer pose with the thumb closing inside the pose separation (0.40)."""
+    observation = pointer_observation(x, y)
+    landmarks = list(observation.landmarks)
+    # 0.075 / 0.25 palm scale = 0.30, between the close (0.22) and pose (0.40).
+    landmarks[THUMB_TIP] = Landmark(x, y + 0.075, 0.0, 0.9)
+    return HandObservation(
+        track_id=0,
+        landmarks=tuple(landmarks),
+        confidence=observation.confidence,
+        handedness=observation.handedness,
+    )
+
+
 def fist_observation() -> HandObservation:
     from tests.integration.test_gesture_pipeline import curled_tip, pose_overrides
 
@@ -483,6 +500,37 @@ def test_pointer_keeps_tracking_after_the_pose_changes() -> None:
             and adapter.executed[-1].x < 1200,
             "the cursor follows the hand after the pose changes",
         )
+
+
+def test_a_pinch_approach_freezes_the_cursor_before_the_pinch_closes() -> None:
+    with session() as (runtime, _adapter, clock, tracker):
+        activate(runtime, 100)
+        runtime.handle_event(
+            event(GestureAction.ENTER_POINTER_MODE, 200, Gesture.PINCH)
+        )
+
+        tracker.observations = (pointer_observation(0.45, 0.30),)
+        runtime.process_frame(frame(300, 1))
+        runtime.tick(at(clock, 300))
+        assert runtime.pointer.position == pytest.approx((0.55, 0.30))
+
+        # The thumb and index close inside the pointer-pose separation but stay
+        # above the close threshold: the cursor must hold where it was pointed.
+        tracker.observations = (pinch_approach_observation(0.55, 0.30),)
+        runtime.process_frame(frame(400, 2))
+        runtime.tick(at(clock, 400))
+        assert runtime.pointer.position == pytest.approx((0.55, 0.30))
+
+        # Re-armed: the first sample holds the frozen position, then follows.
+        tracker.observations = (pointer_observation(0.45, 0.30),)
+        runtime.process_frame(frame(500, 3))
+        runtime.tick(at(clock, 500))
+        assert runtime.pointer.position == pytest.approx((0.55, 0.30))
+
+        tracker.observations = (pointer_observation(0.65, 0.30),)
+        runtime.process_frame(frame(600, 4))
+        runtime.tick(at(clock, 600))
+        assert runtime.pointer.position[0] < 0.55
 
 
 def test_a_single_invalid_index_tip_does_not_freeze_the_cursor() -> None:

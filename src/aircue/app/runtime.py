@@ -955,12 +955,17 @@ class AirCueRuntime:
             return
         snapshot = self._snapshot(sample.timestamp_ns)
         point = self._pointer_point(sample.hand)
+        pinch = (
+            None if sample.hand is None else sample.hand.features.pinch_distance
+        )
         decision = check_pointer_movement(
             self.manager,
             self.state,
             snapshot.capabilities,
             pointer_valid=point is not None,
-            pinch_engaged=self.recognizer.pinch_engaged,
+            # Freeze from the approach so the click anchors where the hand pointed.
+            pinch_engaged=self.recognizer.pinch_engaged
+            or (pinch is not None and pinch <= self.config.gestures.pointer_min_separation),
         )
         if not decision.allowed:
             if decision.rejection is PointerRejection.POSE:
