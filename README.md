@@ -83,7 +83,8 @@ exits with code 3.
 |---|---|
 | Activate | Thumbs-up held 0.8 s in IDLE, or `Ctrl+Alt+A` |
 | Resume | Thumbs-up held 0.25 s in PAUSED |
-| Pause / deactivate | Fist held 0.2 s, or `Ctrl+Alt+D` |
+| Pause | Fist held 0.2 s |
+| Deactivate | `Ctrl+Alt+D` |
 | Next / previous slide | Rotate an open palm clockwise / counterclockwise |
 | Enter pointer mode | Pinch in ACTIVE (the entry pinch is consumed) |
 | Click | Pinch and release in POINTER_MODE |
@@ -151,7 +152,7 @@ enabled.
 
 ### PowerPoint
 
-AirCue controls only a running slideshow in **Normal Slideshow** or **Presenter
+AirCue navigates only a running slideshow in **Normal Slideshow** or **Presenter
 View**. Start the slideshow before activating. In edit mode the target is
 `edit_mode` and activation is refused. Run `aircue diagnose` to see the detected
 windows, target kind, and capabilities; when more than one candidate cannot be
@@ -159,10 +160,11 @@ resolved, the target is `unknown` and AirCue sends no input.
 
 ### Focus
 
-Commands are sent only while the slideshow window is foreground. If PowerPoint
-loses focus, AirCue pauses without sending input to the new foreground
-application. Bring the slideshow back to the front and resume with a thumbs-up
-hold. A click is rejected when the target is not foreground, even if the mode is
+Slide navigation is sent only while a slideshow is foreground. Pointer, click,
+and scroll work in any foreground app, including outside PowerPoint. If no
+target can be identified (target `unknown`), AirCue pauses without sending
+input; bring a valid target back to the front and resume with a thumbs-up hold.
+Navigation is rejected when the slideshow is not foreground, even if the mode is
 still active.
 
 ### Overlay
