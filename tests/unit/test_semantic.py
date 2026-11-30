@@ -197,6 +197,38 @@ def test_state_change_clears_pending_confirmation() -> None:
     assert event.onset_ns == ms(750)
 
 
+def test_a_confirmed_mode_gesture_must_release_before_the_reverse_action() -> None:
+    subject = mapper()
+    subject.update(Gesture.PEACE, 0.9, InteractionState.ACTIVE, 0)
+    entered = subject.update(Gesture.PEACE, 0.9, InteractionState.ACTIVE, ms(250))
+    assert entered is not None
+    assert entered.action is GestureAction.ENTER_SCROLL_MODE
+
+    # The hand is still a peace sign after the state change. It must not
+    # confirm the reverse action until it is released and re-armed.
+    for timestamp in range(300, 2000, 50):
+        assert (
+            subject.update(
+                Gesture.PEACE, 0.9, InteractionState.SCROLL_MODE, ms(timestamp)
+            )
+            is None
+        )
+
+    assert subject.update(None, 1.0, InteractionState.SCROLL_MODE, ms(2000)) is None
+    assert subject.update(None, 1.0, InteractionState.SCROLL_MODE, ms(2300)) is None
+    assert subject.update(Gesture.PEACE, 0.9, InteractionState.SCROLL_MODE, ms(2300)) is None
+    exited = subject.update(Gesture.PEACE, 0.9, InteractionState.SCROLL_MODE, ms(2550))
+    assert exited is not None
+    assert exited.action is GestureAction.EXIT_SCROLL_MODE
+
+    # The same applies on the way back: a held peace sign must not re-enter.
+    for timestamp in range(2600, 4000, 50):
+        assert (
+            subject.update(Gesture.PEACE, 0.9, InteractionState.ACTIVE, ms(timestamp))
+            is None
+        )
+
+
 def test_unmapped_gesture_cancels_another_pending_hold() -> None:
     subject = mapper()
     subject.update(Gesture.THUMBS_UP, 0.9, InteractionState.IDLE, 0)

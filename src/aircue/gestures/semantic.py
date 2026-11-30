@@ -109,11 +109,13 @@ class SemanticMapper:
             for state, state_windows in windows.items()
         }
         self._state: InteractionState | None = None
+        self._last_confirmed: Gesture | None = None
 
     def reset(self) -> None:
         for validator in self._validators.values():
             validator.reset()
         self._state = None
+        self._last_confirmed = None
 
     def update(
         self,
@@ -125,8 +127,15 @@ class SemanticMapper:
         sequence: int = 0,
     ) -> SemanticEvent | None:
         if state is not self._state:
+            last_confirmed = self._last_confirmed
             self.reset()
             self._state = state
+            # The gesture that caused the transition is usually still held. Keep
+            # it disarmed in the new state so it cannot confirm its reverse
+            # action until the hand releases and re-arms.
+            validator = self._validators.get(state)
+            if validator is not None and last_confirmed is not None:
+                validator.disarm(last_confirmed)
         validator = self._validators.get(state)
         if validator is None:
             return None
@@ -135,6 +144,7 @@ class SemanticMapper:
         confirmed = validator.update(candidate, confidence, timestamp_ns, sequence=sequence)
         if confirmed is None:
             return None
+        self._last_confirmed = confirmed.gesture
         return SemanticEvent(
             action=_ACTIONS[(state, confirmed.gesture)],
             gesture=confirmed.gesture,

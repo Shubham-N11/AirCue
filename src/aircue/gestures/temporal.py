@@ -55,6 +55,13 @@ class TemporalValidator:
         self._different_since_ns = None
         self._last_confirmed_ns.clear()
 
+    def disarm(self, gesture: Gesture) -> None:
+        """Require the gesture to be released before it can confirm again."""
+        self._pending = None
+        self._pending_since_ns = None
+        self._disarmed = gesture
+        self._different_since_ns = None
+
     def update(
         self,
         candidate: Gesture | None,
