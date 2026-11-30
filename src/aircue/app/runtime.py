@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import math
 import queue
 import threading
 import time
@@ -86,6 +87,14 @@ _RESOURCE_RECOVERY_RATIO = 0.9
 _COMPLETION_STAGES = frozenset(
     {Stage.COMMAND_VALIDATION, Stage.DISPATCH_QUEUE_WAIT, Stage.ADAPTER_EXECUTION}
 )
+# The index tip drifts toward the thumb as a pinch starts, so the cursor can
+# jump a frame before the distance reaches the freeze threshold. A fast tip
+# drift during a sharp distance drop marks that onset; the values come from
+# the owner's 30 fps trace (onsets 0.57-0.66 at 0.9-1.2/s, normal pointing
+# under 0.2/s at the same distances).
+_APPROACH_SEPARATION = 0.70
+_APPROACH_DROP = 0.10
+_APPROACH_SPEED = 0.75
 
 
 def _action_name(payload: CommandPayload) -> str:
@@ -223,6 +232,15 @@ class AirCueRuntime:
         self._pointer_pose_misses = 0
         # The pose acquires tracking; pose changes alone do not stop it.
         self._pointer_tracking = False
+        # The pinch distance flickers while the fingers close, so the approach
+        # freeze is latched until the hand re-arms.
+        self._pointer_pinch_hold = False
+        self._pointer_rearm_since_ns: int | None = None
+        # The latch also catches a fast tip drift, which needs the previous
+        # tip sample and distance to spot the onset before the drop.
+        self._pointer_last_raw: tuple[float, float] | None = None
+        self._pointer_last_raw_ns: int | None = None
+        self._pointer_last_pinch: float | None = None
         self.scroll = ScrollController(
             self.manager,
             dead_zone=config.scroll.dead_zone,
@@ -958,14 +976,62 @@ class AirCueRuntime:
         pinch = (
             None if sample.hand is None else sample.hand.features.pinch_distance
         )
+        # The index tip drifts toward the thumb as the pinch starts, so the
+        # cursor can jump one frame before the distance crosses the freeze
+        # threshold. A fast tip drift during a sharp distance drop marks the
+        # onset and latches the same freeze.
+        raw_speed = 0.0
+        if (
+            point is not None
+            and self._pointer_last_raw is not None
+            and self._pointer_last_raw_ns is not None
+        ):
+            elapsed_ns = max(sample.timestamp_ns - self._pointer_last_raw_ns, 1)
+            raw_speed = math.dist(point, self._pointer_last_raw) / (
+                elapsed_ns / 1_000_000_000
+            )
+        if point is not None:
+            self._pointer_last_raw = point
+            self._pointer_last_raw_ns = sample.timestamp_ns
+        else:
+            self._pointer_last_raw = None
+            self._pointer_last_raw_ns = None
+        dropped = (
+            pinch is not None
+            and self._pointer_last_pinch is not None
+            and self._pointer_last_pinch - pinch >= _APPROACH_DROP
+        )
+        self._pointer_last_pinch = pinch
+        held = self._pointer_pinch_hold
+        if pinch is not None and (
+            pinch <= self.config.gestures.pointer_min_separation
+            or (
+                not held
+                and pinch <= _APPROACH_SEPARATION
+                and dropped
+                and raw_speed >= _APPROACH_SPEED
+            )
+        ):
+            self._pointer_pinch_hold = True
+            self._pointer_rearm_since_ns = None
+        elif held:
+            if pinch is not None and pinch >= self.config.pinch.rearm_threshold:
+                if self._pointer_rearm_since_ns is None:
+                    self._pointer_rearm_since_ns = sample.timestamp_ns
+                elif (
+                    sample.timestamp_ns - self._pointer_rearm_since_ns
+                    >= self.config.pinch.rearm_confirm_ms * 1_000_000
+                ):
+                    self._pointer_pinch_hold = False
+                    self._pointer_rearm_since_ns = None
+            else:
+                self._pointer_rearm_since_ns = None
         decision = check_pointer_movement(
             self.manager,
             self.state,
             snapshot.capabilities,
             pointer_valid=point is not None,
-            # Freeze from the approach so the click anchors where the hand pointed.
-            pinch_engaged=self.recognizer.pinch_engaged
-            or (pinch is not None and pinch <= self.config.gestures.pointer_min_separation),
+            pinch_engaged=self.recognizer.pinch_engaged or self._pointer_pinch_hold,
         )
         if not decision.allowed:
             if decision.rejection is PointerRejection.POSE:
@@ -1267,6 +1333,11 @@ class AirCueRuntime:
         else:
             self._pointer_pose_misses = 0
             self._pointer_tracking = False
+        self._pointer_pinch_hold = False
+        self._pointer_rearm_since_ns = None
+        self._pointer_last_raw = None
+        self._pointer_last_raw_ns = None
+        self._pointer_last_pinch = None
         if record.resulting is not InteractionState.SCROLL_MODE:
             self.scroll.reset()
         if record.resulting is InteractionState.EXITING:

@@ -502,7 +502,7 @@ def test_pointer_keeps_tracking_after_the_pose_changes() -> None:
         )
 
 
-def test_a_pinch_approach_freezes_the_cursor_before_the_pinch_closes() -> None:
+def test_a_pinch_approach_freezes_the_cursor_until_the_hand_rearms() -> None:
     with session() as (runtime, _adapter, clock, tracker):
         activate(runtime, 100)
         runtime.handle_event(
@@ -521,7 +521,8 @@ def test_a_pinch_approach_freezes_the_cursor_before_the_pinch_closes() -> None:
         runtime.tick(at(clock, 400))
         assert runtime.pointer.position == pytest.approx((0.55, 0.30))
 
-        # Re-armed: the first sample holds the frozen position, then follows.
+        # The pinch distance flickers back above the separation while the hand
+        # is still closing, so a single open frame must not release the freeze.
         tracker.observations = (pointer_observation(0.45, 0.30),)
         runtime.process_frame(frame(500, 3))
         runtime.tick(at(clock, 500))
@@ -530,7 +531,41 @@ def test_a_pinch_approach_freezes_the_cursor_before_the_pinch_closes() -> None:
         tracker.observations = (pointer_observation(0.65, 0.30),)
         runtime.process_frame(frame(600, 4))
         runtime.tick(at(clock, 600))
+        assert runtime.pointer.position == pytest.approx((0.55, 0.30))
+
+        # Held open past the re-arm window: the first sample holds the frozen
+        # position, then the cursor follows.
+        tracker.observations = (pointer_observation(0.45, 0.30),)
+        runtime.process_frame(frame(800, 5))
+        runtime.tick(at(clock, 800))
+        assert runtime.pointer.position == pytest.approx((0.55, 0.30))
+
+        tracker.observations = (pointer_observation(0.65, 0.30),)
+        runtime.process_frame(frame(900, 6))
+        runtime.tick(at(clock, 900))
         assert runtime.pointer.position[0] < 0.55
+
+
+def test_a_fast_tip_drift_at_the_pinch_onset_freezes_the_cursor() -> None:
+    with session() as (runtime, _adapter, clock, tracker):
+        activate(runtime, 100)
+        runtime.handle_event(
+            event(GestureAction.ENTER_POINTER_MODE, 200, Gesture.PINCH)
+        )
+
+        # Open pose: thumb-index distance 0.85, cursor at y 0.211.
+        tracker.observations = (pointer_observation(0.45, 0.211),)
+        runtime.process_frame(frame(300, 1))
+        runtime.tick(at(clock, 300))
+        assert runtime.pointer.position == pytest.approx((0.55, 0.211))
+
+        # The index tip jumps down as the pinch starts. The distance is 0.57,
+        # still above the 0.40 freeze threshold, but the tip drift is the pinch
+        # onset and must not move the cursor.
+        tracker.observations = (pointer_observation(0.45, 0.282),)
+        runtime.process_frame(frame(333, 2))
+        runtime.tick(at(clock, 333))
+        assert runtime.pointer.position == pytest.approx((0.55, 0.211))
 
 
 def test_a_single_invalid_index_tip_does_not_freeze_the_cursor() -> None:
