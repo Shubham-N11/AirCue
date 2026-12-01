@@ -86,6 +86,7 @@ class HandFeatures:
     openness: float | None
     finger_extension: tuple[bool | None, ...]
     index_angle_3d_deg: float | None = None
+    finger_extension_3d: tuple[bool | None, ...] = ()
 
 
 @dataclass(frozen=True)

@@ -1,4 +1,5 @@
 import math
+from dataclasses import replace
 
 import pytest
 
@@ -157,6 +158,32 @@ def test_thumbs_up_requires_an_upward_thumb() -> None:
 def test_thumbs_up_requires_the_other_fingers_to_be_curled() -> None:
     pose = (True, True, False, False, False)
     assert is_thumbs_up(hand(pose, thumb_tip=thumb_tip_at(0))) is False
+
+
+def test_thumbs_up_prefers_the_3d_shape_when_the_screen_projection_foreshortens() -> None:
+    # A rotated fist can read as a flat hand in 2D while the world angles stay curled.
+    foreshortened = hand((True, True, True, False, False), thumb_tip=thumb_tip_at(90))
+    record = replace(
+        foreshortened,
+        features=replace(
+            foreshortened.features,
+            finger_extension_3d=(True, False, False, False, False),
+        ),
+    )
+    assert is_thumbs_up(record) is True
+
+
+def test_thumbs_up_3d_shape_rejects_an_extended_finger() -> None:
+    pose = (True, False, False, False, False)
+    record = hand(pose, thumb_tip=thumb_tip_at(0))
+    record = replace(
+        record,
+        features=replace(
+            record.features,
+            finger_extension_3d=(True, False, True, False, False),
+        ),
+    )
+    assert is_thumbs_up(record) is False
 
 
 @pytest.mark.parametrize(

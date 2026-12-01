@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pytest
 
 from aircue.config.loader import parse_config
@@ -54,6 +56,19 @@ def test_static_gesture_uses_the_fixed_patterns() -> None:
     assert static_gesture(hand(SHAKA)) is Gesture.SHAKA
     assert static_gesture(hand(OPEN_PALM)) is None
     assert static_gesture(None) is None
+
+
+def test_static_gesture_prefers_the_3d_thumbs_up_over_a_2d_fist() -> None:
+    foreshortened = hand(FIST)
+    foreshortened = replace(
+        foreshortened,
+        features=replace(foreshortened.features, finger_extension_3d=THUMBS_UP),
+    )
+    assert static_gesture(foreshortened) is Gesture.THUMBS_UP
+    curled = replace(
+        foreshortened, features=replace(foreshortened.features, finger_extension_3d=FIST)
+    )
+    assert static_gesture(curled) is Gesture.FIST
 
 
 def test_thumbs_up_activates_after_the_default_hold() -> None:

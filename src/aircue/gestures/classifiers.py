@@ -41,6 +41,10 @@ def is_shaka(hand: HandRecord) -> bool:
 
 
 def is_thumbs_up(hand: HandRecord) -> bool:
+    # World-landmark angles see a curled finger even when the screen-space
+    # projection reads it as straight; orientation no longer changes the shape.
+    if hand.features.finger_extension_3d:
+        return _matches_extensions(hand.features.finger_extension_3d, _THUMBS_UP)
     return _matches(hand, _THUMBS_UP) and _thumb_points_up(hand)
 
 
@@ -85,7 +89,12 @@ def _index_points(hand: HandRecord, extended_angle_deg: float) -> bool:
 
 
 def _matches(hand: HandRecord, pattern: tuple[bool, ...]) -> bool:
-    extensions = hand.features.finger_extension
+    return _matches_extensions(hand.features.finger_extension, pattern)
+
+
+def _matches_extensions(
+    extensions: tuple[bool | None, ...], pattern: tuple[bool, ...]
+) -> bool:
     if len(extensions) != len(pattern):
         return False
     return all(extended is expected for extended, expected in zip(extensions, pattern, strict=True))

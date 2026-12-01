@@ -6,6 +6,7 @@ import math
 
 from aircue.vision.geometry import (
     finger_extension,
+    finger_extension_3d,
     hand_openness,
     joint_angle_3d_deg,
     palm_scale,
@@ -89,6 +90,9 @@ def extract_hand_record(
         openness=hand_openness(extensions),
         finger_extension=extensions,
         index_angle_3d_deg=_index_angle_3d(observation.world_landmarks, valid),
+        finger_extension_3d=finger_extension_3d(
+            observation.world_landmarks, valid, finger_extended_angle_deg
+        ),
     )
     return HandRecord(
         track_id=observation.track_id,

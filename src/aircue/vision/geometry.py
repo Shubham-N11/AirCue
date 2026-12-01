@@ -9,6 +9,7 @@ from aircue.vision.types import (
     INDEX_MCP,
     INDEX_PIP,
     INDEX_TIP,
+    LANDMARK_COUNT,
     MIDDLE_MCP,
     MIDDLE_PIP,
     MIDDLE_TIP,
@@ -96,6 +97,26 @@ def finger_extension(
     )
 
 
+def finger_extension_3d(
+    landmarks: Sequence[Landmark],
+    valid: Sequence[bool],
+    threshold_deg: float = 160.0,
+) -> tuple[bool | None, ...]:
+    """Extension state from metric world landmarks.
+
+    Screen-space angles can read a curled finger as straight when the hand is
+    foreshortened; world landmarks keep the depth relationship.
+    """
+    if len(landmarks) < LANDMARK_COUNT:
+        return ()
+    usable = usable_landmarks(landmarks, valid)
+    thumb = _thumb_extended_3d(usable, threshold_deg)
+    return (thumb,) + tuple(
+        _finger_extended_3d(usable, joints, threshold_deg)
+        for joints in _FINGER_JOINTS[1:]
+    )
+
+
 def hand_openness(extensions: Sequence[bool | None]) -> float | None:
     """Fraction of extended fingers, or None when any finger state is unknown."""
     if not extensions or any(extended is None for extended in extensions):
@@ -156,4 +177,38 @@ def _finger_extended(
     threshold_deg: float,
 ) -> bool | None:
     angle = _joint_angle(landmarks, joints)
+    return None if angle is None else angle >= threshold_deg
+
+
+def _thumb_extended_3d(
+    landmarks: dict[int, Landmark], threshold_deg: float
+) -> bool | None:
+    ip = _joint_angle_3d(landmarks, _FINGER_JOINTS[0])
+    mcp = _joint_angle_3d(landmarks, _THUMB_MCP_JOINTS)
+    if ip is None or mcp is None:
+        return None
+    return min(ip, mcp) >= threshold_deg - _THUMB_EXTENSION_TOLERANCE_DEG
+
+
+def _joint_angle_3d(
+    landmarks: dict[int, Landmark], joints: tuple[int, int, int]
+) -> float | None:
+    base, middle, tip = (landmarks.get(index) for index in joints)
+    if base is None or middle is None or tip is None:
+        return None
+    if not all(
+        math.isfinite(value)
+        for point in (base, middle, tip)
+        for value in (point.x, point.y, point.z)
+    ):
+        return None
+    return joint_angle_3d_deg(middle, base, tip)
+
+
+def _finger_extended_3d(
+    landmarks: dict[int, Landmark],
+    joints: tuple[int, int, int],
+    threshold_deg: float,
+) -> bool | None:
+    angle = _joint_angle_3d(landmarks, joints)
     return None if angle is None else angle >= threshold_deg

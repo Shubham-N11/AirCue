@@ -54,6 +54,16 @@ def test_index_angle_3d_is_unavailable_without_world_landmarks() -> None:
     assert extract(make_observation()).features.index_angle_3d_deg is None
 
 
+def test_finger_extension_3d_is_computed_from_world_landmarks() -> None:
+    observation = replace(make_observation(), world_landmarks=make_landmarks())
+    record = extract(observation)
+    assert record.features.finger_extension_3d == (True, True, True, True, True)
+
+
+def test_finger_extension_3d_is_unavailable_without_world_landmarks() -> None:
+    assert extract(make_observation()).features.finger_extension_3d == ()
+
+
 def test_nan_landmark_rejects_frame() -> None:
     observation = make_observation({5: (math.nan, 0.5, 0.0, 0.9)})
     with pytest.raises(InvalidLandmarkFrameError, match="not finite"):

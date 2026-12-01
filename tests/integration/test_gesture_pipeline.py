@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 import math
 import random
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -157,6 +158,21 @@ def test_fist_drives_pause_tracking() -> None:
     assert events[0].action is GestureAction.PAUSE_TRACKING
     assert events[0].gesture is Gesture.FIST
     assert events[0].onset_sequence == 1
+
+
+def test_a_3d_thumbs_up_activates_when_the_screen_projection_reads_a_fist() -> None:
+    # The failure that prompted the 3D shape: every 2D finger reads curled.
+    pose = record(curled=("thumb", "index", "middle", "ring", "pinky"))
+    pose = replace(
+        pose,
+        features=replace(
+            pose.features, finger_extension_3d=(True, False, False, False, False)
+        ),
+    )
+    subject = GestureRecognizer(Config())
+    events = drive(subject, InteractionState.IDLE, [(0, pose), (400, pose), (800, pose)])
+    assert [event.action for event in events] == [GestureAction.ACTIVATE]
+    assert events[0].gesture is Gesture.THUMBS_UP
 
 
 def test_thumbs_up_drives_activation_and_resume() -> None:

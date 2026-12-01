@@ -21,10 +21,11 @@ def static_gesture(hand: HandRecord | None) -> Gesture | None:
     """Return the static pose this hand matches, if any."""
     if hand is None:
         return None
-    if is_fist(hand):
-        return Gesture.FIST
+    # A foreshortened thumbs-up can read as a fist in 2D; the 3D shape wins.
     if is_thumbs_up(hand):
         return Gesture.THUMBS_UP
+    if is_fist(hand):
+        return Gesture.FIST
     if is_peace(hand):
         return Gesture.PEACE
     if is_shaka(hand):
