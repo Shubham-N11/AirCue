@@ -279,7 +279,7 @@ def test_scroll_stops_on_neutral_loss_of_hand_and_focus() -> None:
     before_neutral = len(neutral.adapter.payloads)
     assert before_neutral > 0
     for frame in range(11, 16):
-        neutral.scroll_sample(0.5, frame * 100 * MS)
+        neutral.scroll_sample(0.6, frame * 100 * MS)
     assert len(neutral.adapter.payloads) == before_neutral
 
     lost = Pipeline()
@@ -287,8 +287,10 @@ def test_scroll_stops_on_neutral_loss_of_hand_and_focus() -> None:
         lost.scroll_sample(0.0, frame * 100 * MS)
     before_loss = len(lost.adapter.payloads)
     lost.scroll_sample(None, 500 * MS)
+    lost.scroll_sample(None, 600 * MS)
+    lost.scroll_sample(None, 700 * MS)
     assert len(lost.adapter.payloads) == before_loss
-    lost.scroll_sample(0.0, 600 * MS)
+    lost.scroll_sample(0.0, 800 * MS)
     assert len(lost.adapter.payloads) == before_loss
 
     unfocused = Pipeline()

@@ -49,30 +49,36 @@ class ScrollController:
         manager: CommandManager,
         *,
         dead_zone: float = 0.05,
-        neutral_y: float = 0.5,
+        neutral_y: float = 0.6,
+        active_range: float = 0.20,
         speed_notches_per_second: float = 10.0,
         max_notches_per_second: float = 10.0,
         invert: bool = False,
     ) -> None:
         if not 0.0 <= dead_zone <= 1.0:
             raise ValueError("scroll dead_zone must be between 0 and 1")
+        if active_range <= 0:
+            raise ValueError("scroll active_range must be positive")
         if speed_notches_per_second < 0 or max_notches_per_second < 0:
             raise ValueError("scroll rates must not be negative")
         self._manager = manager
         self._dead_zone = dead_zone
         self._neutral_y = neutral_y
+        self._active_range = active_range
         self._speed = speed_notches_per_second
         self._max_rate = max_notches_per_second
         self._invert = invert
         self._accumulator = 0.0
         self._direction = 0
         self._last_ns: int | None = None
+        self._misses = 0
 
     def reset(self) -> None:
         """Stop scrolling and require a fresh baseline before emitting again."""
         self._accumulator = 0.0
         self._direction = 0
         self._last_ns = None
+        self._misses = 0
 
     def update(
         self,
@@ -99,10 +105,17 @@ class ScrollController:
                 reason="scroll requires a foreground presentation target",
             )
         if y is None:
+            # A couple of missed landmark frames are detection noise. Keeping
+            # the baseline through them avoids stuttering the accumulator on
+            # every dropped frame; three in a row is a real loss.
+            self._misses += 1
+            if self._misses < 3:
+                return ScrollUpdate()
             self.reset()
             return ScrollUpdate(
                 rejection=ScrollRejection.POSE, reason="the scroll pose is not valid"
             )
+        self._misses = 0
 
         if self._last_ns is None:
             self._last_ns = timestamp_ns
@@ -115,12 +128,10 @@ class ScrollController:
             self._accumulator = 0.0
             self._direction = 0
             return ScrollUpdate()
-        span = max(self._neutral_y, 1.0 - self._neutral_y) - self._dead_zone
-        if span <= 0:
-            self._accumulator = 0.0
-            self._direction = 0
-            return ScrollUpdate()
-        strength = min((abs(displacement) - self._dead_zone) / span, 1.0)
+        strength = min(
+            max((abs(displacement) - self._dead_zone) / self._active_range, 0.0),
+            1.0,
+        )
         rate = min(self._speed * strength, self._max_rate)
         # Hand up means a smaller y; positive notches scroll up.
         direction = 1 if displacement < 0 else -1

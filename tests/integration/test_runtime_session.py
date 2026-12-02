@@ -16,7 +16,7 @@ import pytest
 from aircue.app.hotkeys import VK_CONTROL, VK_MENU
 from aircue.app.runtime import AirCueRuntime
 from aircue.capture.types import CaptureOpenResult, Frame
-from aircue.config.schema import Config
+from aircue.config.schema import Config, PointerConfig, ScrollConfig
 from aircue.diagnostics.session_log import close_session_logging, configure_session_logging
 from aircue.gestures.semantic import GestureAction, SemanticEvent
 from aircue.gestures.vocabulary import Gesture
@@ -661,8 +661,8 @@ def test_scroll_mode_emits_notches_only_after_deliberate_movement() -> None:
         )
         assert runtime.state is S.SCROLL_MODE
 
-        tracker.observations = (pointer_observation(0.45, 0.2),)
-        for index in range(13):
+        tracker.observations = (pointer_observation(0.45, 0.4),)
+        for index in range(3):
             timestamp = 300 + index * 100
             runtime.process_frame(frame(timestamp, index + 1))
             runtime.tick(at(clock, timestamp))
@@ -683,6 +683,64 @@ def test_scroll_mode_emits_notches_only_after_deliberate_movement() -> None:
         )
         assert record is not None and record.accepted is True
         assert runtime.state is S.ACTIVE
+
+
+def test_scroll_down_works_with_the_pointer_neutral_lowered() -> None:
+    config = Config(pointer=PointerConfig(neutral_y=0.68))
+    with session(config=config) as (runtime, adapter, clock, tracker):
+        activate(runtime, 100)
+        runtime.handle_event(
+            event(GestureAction.ENTER_SCROLL_MODE, 200, Gesture.PEACE)
+        )
+        assert runtime.state is S.SCROLL_MODE
+
+        tracker.observations = (pointer_observation(0.45, 0.75),)
+        for index in range(3):
+            timestamp = 300 + index * 100
+            runtime.process_frame(frame(timestamp, index + 1))
+            runtime.tick(at(clock, timestamp))
+
+        wait_for(
+            lambda: any(
+                isinstance(payload, Scroll) and payload.notches < 0
+                for payload in adapter.executed
+            ),
+            "downward scroll notches",
+        )
+
+
+def test_a_brief_landmark_dropout_does_not_restart_downward_scroll() -> None:
+    config = Config(scroll=ScrollConfig(neutral_y=0.6, active_range=0.04))
+    with session(config=config) as (runtime, adapter, clock, tracker):
+        activate(runtime, 100)
+        runtime.handle_event(
+            event(GestureAction.ENTER_SCROLL_MODE, 200, Gesture.PEACE)
+        )
+        assert runtime.state is S.SCROLL_MODE
+
+        tracker.observations = (pointer_observation(0.45, 0.66),)
+        for index in range(3):
+            timestamp = 300 + index * 100
+            runtime.process_frame(frame(timestamp, index + 1))
+            runtime.tick(at(clock, timestamp))
+
+        tracker.observations = ()
+        runtime.process_frame(frame(600, 4))
+        runtime.tick(at(clock, 600))
+
+        tracker.observations = (pointer_observation(0.45, 0.66),)
+        for index in range(2):
+            timestamp = 700 + index * 100
+            runtime.process_frame(frame(timestamp, index + 5))
+            runtime.tick(at(clock, timestamp))
+
+        wait_for(
+            lambda: any(
+                isinstance(payload, Scroll) and payload.notches < 0
+                for payload in adapter.executed
+            ),
+            "downward scroll notches after the dropout",
+        )
 
 
 def test_exit_from_active_reaches_terminated() -> None:

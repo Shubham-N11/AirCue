@@ -60,7 +60,7 @@ from aircue.state.activation import ActivationController, ActivationSource
 from aircue.state.feedback import StatusFeedback, StatusIndicator, StatusModel
 from aircue.state.machine import StateMachine, TransitionRecord
 from aircue.state.recovery import RecoveryController
-from aircue.state.safety import SafetyMonitor
+from aircue.state.safety import SafetyMonitor, TrackingStatus
 from aircue.state.states import InteractionState
 from aircue.state.transitions import TransitionTrigger
 from aircue.vision.features import extract_hand_record
@@ -244,7 +244,8 @@ class AirCueRuntime:
         self.scroll = ScrollController(
             self.manager,
             dead_zone=config.scroll.dead_zone,
-            neutral_y=config.pointer.neutral_y,
+            neutral_y=config.scroll.neutral_y,
+            active_range=config.scroll.active_range,
             speed_notches_per_second=config.scroll.speed_notches_per_second,
             max_notches_per_second=config.scroll.max_notches_per_second,
             invert=config.scroll.invert,
@@ -964,7 +965,10 @@ class AirCueRuntime:
         if report.output_frozen:
             self.pointer.invalidate()
             self._pointer_pose_misses = 0
-            self.scroll.reset()
+            # A single dropped frame is detection noise; the scroll controller
+            # bridges it. Only a real loss should throw away its progress.
+            if report.status is not TrackingStatus.BRIEF_LOSS:
+                self.scroll.reset()
         if report.trigger is not None:
             self._transition(report.trigger, now_ns, reason=report.status.value)
 

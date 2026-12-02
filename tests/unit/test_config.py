@@ -38,6 +38,8 @@ def test_design_defaults_are_represented() -> None:
     assert config.pointer.max_added_latency_ms == 40
     assert config.pointer.require_index_extension is True
     assert config.scroll.dead_zone == 0.05
+    assert config.scroll.neutral_y == 0.6
+    assert config.scroll.active_range == 0.20
     assert config.scroll.max_notches_per_second == 10.0
     assert config.timing.tracking_freeze_ms == 300
     assert config.timing.tracking_idle_ms == 1000

@@ -51,23 +51,23 @@ def test_entering_scroll_mode_emits_nothing() -> None:
 
 def test_movement_inside_the_dead_zone_emits_nothing() -> None:
     subject = controller(dead_zone=0.05)
-    updates = feed(subject, 0.53, frames=20)
+    updates = feed(subject, 0.58, frames=20)
     assert all(update.notches == 0 for update in updates)
 
 
 def test_hand_up_scrolls_up() -> None:
     subject = controller()
-    assert total_notches(feed(subject, 0.3, frames=11)) == 3
+    assert total_notches(feed(subject, 0.3, frames=11)) == 10
 
 
 def test_hand_down_scrolls_down() -> None:
     subject = controller()
-    assert total_notches(feed(subject, 0.7, frames=11)) == -3
+    assert total_notches(feed(subject, 0.7, frames=11)) == -2
 
 
 def test_invert_reverses_the_direction() -> None:
     subject = controller(invert=True)
-    assert total_notches(feed(subject, 0.7, frames=11)) == 3
+    assert total_notches(feed(subject, 0.7, frames=11)) == 2
 
 
 def test_speed_is_proportional_to_displacement() -> None:
@@ -93,13 +93,13 @@ def test_a_long_frame_gap_does_not_burst() -> None:
 
 def test_returning_to_the_dead_zone_clears_a_partial_notch() -> None:
     subject = controller()
-    feed(subject, 0.3, frames=3)
+    feed(subject, 0.5, frames=3)
     neutral = subject.update(
-        0.5, 300 * 1_000_000, S.SCROLL_MODE, POINTER, foreground=True
+        0.6, 300 * 1_000_000, S.SCROLL_MODE, POINTER, foreground=True
     )
     assert neutral.notches == 0
 
-    resumed = feed(subject, 0.3, start_ms=400, frames=2)
+    resumed = feed(subject, 0.5, start_ms=400, frames=2)
     assert all(update.notches == 0 for update in resumed)
 
 
@@ -113,14 +113,21 @@ def test_reversing_direction_clears_a_partial_notch() -> None:
     assert total_notches(continued) < 0
 
 
-def test_hand_loss_stops_scrolling_immediately_and_reacquires_cleanly() -> None:
+def test_a_brief_hand_loss_keeps_progress_and_a_longer_loss_resets() -> None:
     subject = controller()
     feed(subject, 0.3, frames=4)
-    lost = subject.update(None, 400 * 1_000_000, S.SCROLL_MODE, POINTER, foreground=True)
+    for offset in (400, 500):
+        tolerated = subject.update(
+            None, offset * 1_000_000, S.SCROLL_MODE, POINTER, foreground=True
+        )
+        assert tolerated.notches == 0
+        assert tolerated.rejection is None
+
+    lost = subject.update(None, 600 * 1_000_000, S.SCROLL_MODE, POINTER, foreground=True)
     assert lost.notches == 0
     assert lost.rejection is ScrollRejection.POSE
 
-    resumed = feed(subject, 0.3, start_ms=500, frames=3)
+    resumed = feed(subject, 0.3, start_ms=700, frames=1)
     assert all(update.notches == 0 for update in resumed)
 
 
@@ -133,7 +140,7 @@ def test_leaving_scroll_mode_stops_output_and_a_fresh_entry_waits() -> None:
     assert stopped.notches == 0
     assert stopped.rejection is ScrollRejection.STATE
 
-    reentered = feed(subject, 0.3, start_ms=500, frames=2)
+    reentered = feed(subject, 0.3, start_ms=500, frames=1)
     assert all(update.notches == 0 for update in reentered)
 
 
@@ -177,6 +184,8 @@ def test_scroll_outside_scroll_mode_is_rejected_for_every_other_state() -> None:
 def test_invalid_settings_are_rejected() -> None:
     with pytest.raises(ValueError):
         controller(dead_zone=1.5)
+    with pytest.raises(ValueError):
+        controller(active_range=0.0)
     with pytest.raises(ValueError):
         controller(speed_notches_per_second=-1)
     with pytest.raises(ValueError):

@@ -88,6 +88,8 @@ class PointerConfig:
 @dataclass(frozen=True)
 class ScrollConfig:
     dead_zone: float = _bounded(0.05, minimum=0.0, maximum=1.0)
+    neutral_y: float = _bounded(0.6, minimum=0.0, maximum=1.0)
+    active_range: float = _bounded(0.20, minimum=0.01, maximum=1.0)
     max_notches_per_second: float = _bounded(10.0, minimum=0.0)
     speed_notches_per_second: float = _bounded(10.0, minimum=0.0)
     invert: bool = False
