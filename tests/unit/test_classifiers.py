@@ -16,10 +16,12 @@ from aircue.vision.types import (
     INDEX_MCP,
     INDEX_PIP,
     INDEX_TIP,
+    MIDDLE_TIP,
     THUMB_MCP,
     THUMB_TIP,
     HandFeatures,
     HandRecord,
+    Landmark,
 )
 from tests.fixtures.landmarks import BASE_POSE, make_landmarks
 
@@ -158,6 +160,28 @@ def test_thumbs_up_requires_an_upward_thumb() -> None:
 def test_thumbs_up_requires_the_other_fingers_to_be_curled() -> None:
     pose = (True, True, False, False, False)
     assert is_thumbs_up(hand(pose, thumb_tip=thumb_tip_at(0))) is False
+
+
+def test_peace_allows_an_extended_thumb() -> None:
+    assert is_peace(hand((True, True, True, False, False))) is True
+
+
+def test_thumbs_up_rejects_a_peace_sign_when_the_3d_angle_reads_the_middle_as_curled() -> None:
+    # A far hand's 3D angle can read an extended middle finger as curled. The
+    # 2D MCP-to-tip reach stays large when the finger is genuinely extended.
+    peace = hand((False, True, True, False, False))
+    landmarks = list(peace.landmarks)
+    landmarks[MIDDLE_TIP] = Landmark(0.50, 0.20, 0.0, 0.9)
+    peace = replace(peace, landmarks=tuple(landmarks))
+    peace = replace(
+        peace,
+        features=replace(
+            peace.features,
+            finger_extension_3d=(True, False, False, False, False),
+        ),
+    )
+    assert is_thumbs_up(peace) is False
+    assert is_peace(peace) is True
 
 
 def test_thumbs_up_prefers_the_3d_shape_when_the_screen_projection_foreshortens() -> None:
