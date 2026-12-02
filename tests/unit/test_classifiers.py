@@ -186,6 +186,47 @@ def test_thumbs_up_3d_shape_rejects_an_extended_finger() -> None:
     assert is_thumbs_up(record) is False
 
 
+def test_thumbs_up_3d_shape_allows_a_partly_extended_index() -> None:
+    # Real activation frames show the index alongside the thumb while the
+    # other three fingers stay curled.
+    pose = (True, False, False, False, False)
+    record = hand(pose, thumb_tip=thumb_tip_at(90))
+    record = replace(
+        record,
+        features=replace(
+            record.features,
+            finger_extension_3d=(True, True, False, False, False),
+        ),
+    )
+    assert is_thumbs_up(record) is True
+
+
+def test_thumbs_up_3d_shape_ignores_an_unknown_index() -> None:
+    pose = (True, False, False, False, False)
+    record = hand(pose, thumb_tip=thumb_tip_at(90))
+    record = replace(
+        record,
+        features=replace(
+            record.features,
+            finger_extension_3d=(True, None, False, False, False),
+        ),
+    )
+    assert is_thumbs_up(record) is True
+
+
+def test_thumbs_up_3d_shape_rejects_a_shaka_pinky() -> None:
+    pose = (True, False, False, False, True)
+    record = hand(pose, thumb_tip=thumb_tip_at(0))
+    record = replace(
+        record,
+        features=replace(
+            record.features,
+            finger_extension_3d=(True, False, False, False, True),
+        ),
+    )
+    assert is_thumbs_up(record) is False
+
+
 @pytest.mark.parametrize(
     ("classifier", "extensions"),
     [

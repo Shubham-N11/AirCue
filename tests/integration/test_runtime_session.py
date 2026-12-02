@@ -227,6 +227,13 @@ def test_initializing_reaches_idle_and_a_confirmed_thumbs_up_activates() -> None
         assert runtime.feedback.status.state is S.ACTIVE
 
 
+def test_a_confirmed_thumbs_up_activates_on_the_desktop() -> None:
+    with session(kind=TargetKind.DESKTOP) as (runtime, _adapter, _clock, _tracker):
+        assert runtime.state is S.IDLE
+        activate(runtime, 100)
+        assert runtime.state is S.ACTIVE
+
+
 def test_activation_hotkey_works_while_a_slideshow_is_foreground() -> None:
     keys = {VK_CONTROL, VK_MENU}
     with session(keys=keys) as (runtime, _adapter, clock, _tracker):

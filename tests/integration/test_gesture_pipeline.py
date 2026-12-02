@@ -175,6 +175,21 @@ def test_a_3d_thumbs_up_activates_when_the_screen_projection_reads_a_fist() -> N
     assert events[0].gesture is Gesture.THUMBS_UP
 
 
+def test_a_3d_thumbs_up_with_a_partly_extended_index_activates() -> None:
+    # Real activation frames leave the index alongside the thumb.
+    pose = record(curled=("thumb", "middle", "ring", "pinky"))
+    pose = replace(
+        pose,
+        features=replace(
+            pose.features, finger_extension_3d=(True, True, False, False, False)
+        ),
+    )
+    subject = GestureRecognizer(Config())
+    events = drive(subject, InteractionState.IDLE, [(0, pose), (400, pose), (800, pose)])
+    assert [event.action for event in events] == [GestureAction.ACTIVATE]
+    assert events[0].gesture is Gesture.THUMBS_UP
+
+
 def test_thumbs_up_drives_activation_and_resume() -> None:
     idle = GestureRecognizer(Config())
     idle_events = drive(

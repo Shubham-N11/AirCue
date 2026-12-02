@@ -43,8 +43,15 @@ def is_shaka(hand: HandRecord) -> bool:
 def is_thumbs_up(hand: HandRecord) -> bool:
     # World-landmark angles see a curled finger even when the screen-space
     # projection reads it as straight; orientation no longer changes the shape.
+    # A real thumbs-up often leaves the index finger partly extended, so only
+    # the middle, ring, and little fingers must be curled.
     if hand.features.finger_extension_3d:
-        return _matches_extensions(hand.features.finger_extension_3d, _THUMBS_UP)
+        extensions = hand.features.finger_extension_3d
+        return (
+            len(extensions) == len(_THUMBS_UP)
+            and extensions[0] is True
+            and all(extensions[index] is False for index in (2, 3, 4))
+        )
     return _matches(hand, _THUMBS_UP) and _thumb_points_up(hand)
 
 
