@@ -83,6 +83,35 @@ def pinch_distance(landmarks: Sequence[Landmark | None], valid: Sequence[bool]) 
     return math.hypot(thumb.x - index.x, thumb.y - index.y) / scale
 
 
+def pinch_distance_3d(
+    world_landmarks: Sequence[Landmark | None], valid: Sequence[bool]
+) -> float | None:
+    """Thumb-tip to index-tip distance divided by the 3D palm scale.
+
+    The projected pinch ratio collapses when a distant hand's palm scale is
+    only a few pixels wide; the metric world landmarks keep the ratio stable.
+    """
+    if len(world_landmarks) < LANDMARK_COUNT:
+        return None
+    usable = usable_landmarks(world_landmarks, valid)
+    wrist = usable.get(WRIST)
+    middle = usable.get(MIDDLE_MCP)
+    thumb = usable.get(THUMB_TIP)
+    index = usable.get(INDEX_TIP)
+    if wrist is None or middle is None or thumb is None or index is None:
+        return None
+    if not all(
+        math.isfinite(value)
+        for point in (wrist, middle, thumb, index)
+        for value in (point.x, point.y, point.z)
+    ):
+        return None
+    scale = math.dist((wrist.x, wrist.y, wrist.z), (middle.x, middle.y, middle.z))
+    if scale <= 0:
+        return None
+    return math.dist((thumb.x, thumb.y, thumb.z), (index.x, index.y, index.z)) / scale
+
+
 def finger_extension(
     landmarks: Sequence[Landmark | None],
     valid: Sequence[bool],

@@ -11,6 +11,7 @@ from aircue.vision.geometry import (
     joint_angle_3d_deg,
     palm_scale,
     pinch_distance,
+    pinch_distance_3d,
     wrist_angle,
 )
 from aircue.vision.types import (
@@ -82,10 +83,13 @@ def extract_hand_record(
 ) -> HandRecord:
     landmarks, valid = validate_observation(observation, confidence_threshold)
     scale = palm_scale(landmarks, valid)
+    pinch = pinch_distance_3d(observation.world_landmarks, valid)
+    if pinch is None:
+        pinch = pinch_distance(landmarks, valid)
     extensions = finger_extension(landmarks, valid, finger_extended_angle_deg)
     features = HandFeatures(
         wrist_angle_deg=wrist_angle(landmarks, valid),
-        pinch_distance=pinch_distance(landmarks, valid),
+        pinch_distance=pinch,
         palm_scale=scale,
         openness=hand_openness(extensions),
         finger_extension=extensions,

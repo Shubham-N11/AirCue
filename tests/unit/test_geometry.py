@@ -15,6 +15,7 @@ from aircue.vision.geometry import (
     joint_angle_deg,
     palm_scale,
     pinch_distance,
+    pinch_distance_3d,
     usable_landmarks,
     wrist_angle,
 )
@@ -93,6 +94,20 @@ def test_pinch_distance_is_unavailable_without_either_tip() -> None:
     invalid = list(flags())
     invalid[INDEX_TIP] = False
     assert pinch_distance(pose(), invalid) is None
+
+
+def test_pinch_distance_3d_is_normalized_by_the_world_palm_scale() -> None:
+    points = pose()
+    thumb = points[THUMB_TIP]
+    index = points[INDEX_TIP]
+    expected = math.dist(
+        (thumb.x, thumb.y, thumb.z), (index.x, index.y, index.z)
+    ) / 0.25
+    assert pinch_distance_3d(points, flags()) == pytest.approx(expected)
+
+
+def test_pinch_distance_3d_is_unavailable_without_world_landmarks() -> None:
+    assert pinch_distance_3d((), flags()) is None
 
 
 def test_wrist_angle_is_zero_when_upright() -> None:

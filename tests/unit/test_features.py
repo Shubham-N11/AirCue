@@ -64,6 +64,40 @@ def test_finger_extension_3d_is_unavailable_without_world_landmarks() -> None:
     assert extract(make_observation()).features.finger_extension_3d == ()
 
 
+def test_a_far_hands_pinch_reads_the_stable_world_landmarks() -> None:
+    # The projected palm is only 0.01 wide, so the 2D pinch ratio explodes to
+    # ~7 while the physical pinch is closed. The metric world landmarks hold.
+    observation = make_observation(
+        {
+            WRIST: (0.50, 0.70, 0.0, 0.9),
+            MIDDLE_MCP: (0.50, 0.69, 0.0, 0.9),
+            THUMB_TIP: (0.55, 0.55, 0.0, 0.9),
+            INDEX_TIP: (0.50, 0.60, 0.0, 0.9),
+        }
+    )
+    world = list(make_landmarks())
+    world[THUMB_TIP] = Landmark(0.50, 0.30, 0.0, 0.9)
+    world[INDEX_TIP] = Landmark(0.55, 0.30, 0.0, 0.9)
+    record = extract(replace(observation, world_landmarks=tuple(world)))
+    assert record.features.palm_scale == pytest.approx(0.01)
+    assert record.features.pinch_distance == pytest.approx(0.05 / 0.25)
+
+
+def test_the_projected_pinch_is_the_fallback_without_world_landmarks() -> None:
+    observation = make_observation(
+        {
+            WRIST: (0.50, 0.70, 0.0, 0.9),
+            MIDDLE_MCP: (0.50, 0.69, 0.0, 0.9),
+            THUMB_TIP: (0.55, 0.55, 0.0, 0.9),
+            INDEX_TIP: (0.50, 0.60, 0.0, 0.9),
+        }
+    )
+    record = extract(observation)
+    assert record.features.pinch_distance == pytest.approx(
+        math.hypot(0.05, 0.05) / 0.01
+    )
+
+
 def test_nan_landmark_rejects_frame() -> None:
     observation = make_observation({5: (math.nan, 0.5, 0.0, 0.9)})
     with pytest.raises(InvalidLandmarkFrameError, match="not finite"):
