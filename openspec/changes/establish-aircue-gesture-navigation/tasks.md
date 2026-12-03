@@ -114,7 +114,7 @@
 
 - [x] 10.1 Run the complete unit, integration, and contract test suite plus ruff and type checks on Windows; verify all checks pass and the commands are recorded in README or CONTRIBUTING. Recorded: 1,222 tests passed, `ruff check src tests` clean, `mypy src` clean; commands are in the README development setup.
 - [x] 10.2 Run `openspec validate "establish-aircue-gesture-navigation" --strict` and resolve every warning; verify the change validates cleanly and every requirement has at least one scenario. Validated cleanly.
-- [ ] 10.3 Verify CI is green on the default branch and covers Windows unit/integration tests and lint.
+- [x] 10.3 Verify CI is green on the default branch and covers Windows unit/integration tests and lint. CI run 16 on `main` (head `687ab7f`) passed on `windows-latest`: install, `ruff check src tests`, `mypy src`, and `pytest -q` all succeeded.
 - [ ] 10.4 Prepare GitHub repository settings and the release checklist: description, topics, branch protection, issue and PR templates, and a v0.1.0 release draft. Record the owner's license decision; do not create a `LICENSE` file or publish a license claim without written confirmation.
 - [ ] 10.5 Produce the final acceptance report mapping every capability requirement and every performance and reliability target to evidence, explicitly marking anything unverified or measured only in replay.
 - [ ] 10.6 Commit remaining work in atomic phase-sized commits; verify `git log --oneline` shows the phase history, `git status` is clean, and the final tree is the one that passed verification.
