@@ -105,15 +105,15 @@
 - [x] 9.3 Validate camera freeze and reconnection: no frame for 2,000 ms enters ERROR, bounded attempts are recorded, success returns to IDLE with deliberate activation required, and exhaustion leaves ERROR with keyboard exit available.
 - [x] 9.4 Validate adapter failure and unresponsive behavior: recoverable errors reach PAUSED, unrecoverable errors reach ERROR, a 300 ms unacknowledged call marks the adapter unresponsive, and the keyboard exit path remains responsive during a hang.
 - [x] 9.5 Implement and verify privacy controls: in-memory frame processing, no default persistence or network transmission, opt-in debug capture, recorded opt-in, performance reports that contain no image data by default, and any real-hand fixture recorded only with consent and clean licensing; verify tests confirm no image files are written without consent.
-- [ ] 9.6 Run a 60-minute soak test with normal gesture activity and resource monitoring; verify zero unhandled crashes, stable memory, no thread or handle growth, no orphaned child process, and clean shutdown.
+- [x] 9.6 Run a 60-minute soak test with normal gesture activity and resource monitoring; verify zero unhandled crashes, stable memory, no thread or handle growth, no orphaned child process, and clean shutdown. Measured 60.6 minutes with zero faults, flat threads and handles, and a clean exit; see `docs/soak-validation.md`.
 - [ ] 9.7 Execute the real-world validation protocol with at least five presenters across three environments and three lighting conditions; record intended-gesture recognition, false activations per 30 minutes, slide success, pointer availability, recovery time, and crash count as measured evidence.
 - [ ] 9.8 Create the hardware validation matrix with exact tested machines and results; verify every hardware claim maps to a result and every untested machine or configuration is explicitly marked unverified.
 - [ ] 9.9 Update README, privacy and security notes, troubleshooting, limitations, PowerPoint compatibility results, and performance and validation reports; verify all links and documented commands resolve.
 
 ## 10. Release Readiness
 
-- [ ] 10.1 Run the complete unit, integration, and contract test suite plus ruff and type checks on Windows; verify all checks pass and the commands are recorded in README or CONTRIBUTING.
-- [ ] 10.2 Run `openspec validate "establish-aircue-gesture-navigation" --strict` and resolve every warning; verify the change validates cleanly and every requirement has at least one scenario.
+- [x] 10.1 Run the complete unit, integration, and contract test suite plus ruff and type checks on Windows; verify all checks pass and the commands are recorded in README or CONTRIBUTING. Recorded: 1,222 tests passed, `ruff check src tests` clean, `mypy src` clean; commands are in the README development setup.
+- [x] 10.2 Run `openspec validate "establish-aircue-gesture-navigation" --strict` and resolve every warning; verify the change validates cleanly and every requirement has at least one scenario. Validated cleanly.
 - [ ] 10.3 Verify CI is green on the default branch and covers Windows unit/integration tests and lint.
 - [ ] 10.4 Prepare GitHub repository settings and the release checklist: description, topics, branch protection, issue and PR templates, and a v0.1.0 release draft. Record the owner's license decision; do not create a `LICENSE` file or publish a license claim without written confirmation.
 - [ ] 10.5 Produce the final acceptance report mapping every capability requirement and every performance and reliability target to evidence, explicitly marking anything unverified or measured only in replay.

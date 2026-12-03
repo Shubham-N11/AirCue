@@ -197,6 +197,7 @@ python -m mypy src
 
 - [Vision pipeline](docs/vision-pipeline.md)
 - [Tracker selection](docs/tracker-selection.md)
+- [Soak validation](docs/soak-validation.md)
 - [PowerPoint validation matrix](openspec/changes/establish-aircue-gesture-navigation/PPT-MATRIX.md)
 
 ## License
