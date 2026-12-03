@@ -4,7 +4,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from aircue.app.cli import EXIT_OK, EXIT_STARTUP_FAILED, EXIT_UNAVAILABLE, EXIT_USAGE, main
+from aircue.app.cli import EXIT_OK, EXIT_STARTUP_FAILED, EXIT_USAGE, main
+from aircue.performance.replay import NoopAdapter
 from aircue.presentation.discovery import DiscoveryResult, ProcessInfo, WindowCandidate
 from aircue.presentation.target import ScreenRect
 from aircue.state.states import InteractionState
@@ -132,10 +133,37 @@ def test_benchmark_rejects_a_fixture_in_live_mode(capsys) -> None:
     assert "does not take --fixture" in capsys.readouterr().err
 
 
-def test_live_benchmark_is_not_available(config_file, capsys) -> None:
+def test_live_benchmark_requires_a_model(config_file, capsys) -> None:
     args = ["benchmark", "--mode", "live", "--config", config_file]
-    assert main(args) == EXIT_UNAVAILABLE
-    assert "not available in this build" in capsys.readouterr().err
+    assert main(args) == EXIT_STARTUP_FAILED
+    assert "model path is not configured" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("adapter_arg", "uses_noop"),
+    [(None, True), ("real", False)],
+)
+def test_live_benchmark_uses_the_selected_adapter(
+    monkeypatch, config_file, capsys, adapter_arg, uses_noop
+) -> None:
+    captured = {}
+
+    monkeypatch.setattr("aircue.app.cli._benchmark_tracker", lambda config: object())
+
+    def fake_run_live(config, *, tracker, adapter):
+        captured["adapter"] = adapter
+        return SimpleNamespace(
+            to_json=lambda: '{"benchmark_mode": "LIVE_CAMERA", "adapter_mode": "NOOP"}'
+        )
+
+    monkeypatch.setattr("aircue.app.cli.run_live", fake_run_live)
+    args = ["benchmark", "--mode", "live", "--config", config_file]
+    if adapter_arg is not None:
+        args += ["--adapter", adapter_arg]
+
+    assert main(args) == EXIT_OK
+    assert isinstance(captured["adapter"], NoopAdapter) is uses_noop
+    assert '"benchmark_mode": "LIVE_CAMERA"' in capsys.readouterr().out
 
 
 def test_a_missing_replay_fixture_is_a_usage_error(config_file, tmp_path, capsys) -> None:

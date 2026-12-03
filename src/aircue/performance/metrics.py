@@ -193,6 +193,8 @@ class PerformanceReport:
     frame_rate_fps: float | None = None
     fixture_hash: str | None = None
     simulated_clock: bool | None = None
+    camera: str | None = None
+    visible_action_accepted: bool = False
 
     @property
     def passed(self) -> bool | None:
@@ -214,6 +216,8 @@ class PerformanceReport:
             "slowest_stage": self.slowest_stage,
             "fixture_hash": self.fixture_hash,
             "simulated_clock": self.simulated_clock,
+            "camera": self.camera,
+            "visible_action_accepted": self.visible_action_accepted,
             "sample_count": self.sample_count,
             "passed": self.passed,
             "metrics": {
@@ -260,10 +264,15 @@ def build_report(
     metric_targets: Mapping[str, MetricTarget] | None = None,
     fixture_hash: str | None = None,
     simulated_clock: bool | None = None,
+    camera: str | None = None,
     now_ns: int | None = None,
 ) -> PerformanceReport:
     """Percentile snapshot over the rolling window, with pass/fail per target."""
     declared = targets.metric_targets(metric_targets)
+    accepts_visible = (
+        benchmark_mode is BenchmarkMode.LIVE_CAMERA
+        and adapter_mode is AdapterMode.REAL
+    )
     results: list[MetricResult] = []
     for name in recorder.names():
         values = recorder.values(name, now_ns=now_ns)
@@ -280,7 +289,7 @@ def build_report(
                 target=target,
                 passed=(
                     None
-                    if benchmark_mode is BenchmarkMode.REPLAY and live_only
+                    if live_only and not accepts_visible
                     else _passed(values, target)
                 ),
                 live_only=live_only,
@@ -298,6 +307,9 @@ def build_report(
         frame_rate_fps=recorder.frame_rate_fps(now_ns=now_ns),
         fixture_hash=fixture_hash,
         simulated_clock=simulated_clock,
+        camera=camera,
+        visible_action_accepted=accepts_visible
+        and any(metric.live_only and metric.samples > 0 for metric in results),
     )
 
 

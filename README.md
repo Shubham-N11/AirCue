@@ -65,8 +65,12 @@ pip install -e ".[dev]"
    `aircue run --config PATH` reads a configuration other than the default
    `%APPDATA%\AirCue\config.json`.
 
-`aircue benchmark` is listed in `--help` but is not available in this build; it
-exits with code 3.
+`aircue benchmark --mode replay --fixture PATH` runs the deterministic replay
+benchmark. `aircue benchmark --mode live` runs a real-camera benchmark using the
+configured warm-up and measurement windows (`timing.benchmark_warmup_s` and
+`timing.benchmark_measure_s`). The default NOOP adapter measures timing without
+sending input; `--adapter real` sends input to a foreground slideshow. A NOOP
+report never claims camera-to-action acceptance.
 
 ### Exit codes
 
@@ -75,7 +79,6 @@ exits with code 3.
 | 0 | Clean exit |
 | 1 | Startup failed (camera, tracker, or adapter) |
 | 2 | Invalid command line or configuration |
-| 3 | Requested feature is not available in this build |
 
 ## Gestures
 

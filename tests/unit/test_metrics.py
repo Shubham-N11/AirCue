@@ -107,6 +107,7 @@ def test_a_missed_target_fails_and_high_fps_does_not_rescue_it() -> None:
 
     assert report.frame_rate_fps == pytest.approx(1000 / 33, rel=0.01)
     assert report.passed is False
+    assert report.visible_action_accepted is False
     by_name = {metric.name: metric for metric in report.metrics}
     assert by_name["recognition_compute"].passed is False
     assert by_name["pointer"].passed is False
@@ -173,10 +174,13 @@ def test_a_replay_report_never_passes_live_only_metrics() -> None:
     assert by_name["pointer"].live_only is False
     assert by_name["pointer"].passed is True
     assert replay.passed is True
+    assert replay.visible_action_accepted is False
 
     payload = json.loads(replay.to_json())
     assert payload["fixture_hash"] == "fixture-sha"
     assert payload["simulated_clock"] is True
+    assert payload["camera"] is None
+    assert payload["visible_action_accepted"] is False
     assert payload["metrics"]["click.gesture_response"]["live_only"] is True
     assert payload["metrics"]["click.gesture_response"]["passed"] is None
 
@@ -186,10 +190,31 @@ def test_a_replay_report_never_passes_live_only_metrics() -> None:
         benchmark_mode=BenchmarkMode.LIVE_CAMERA,
         adapter_mode=AdapterMode.NOOP,
         metric_targets=extras,
+        camera="640x360@30",
         now_ns=0,
     )
     live_by_name = {metric.name: metric for metric in live.metrics}
-    assert live_by_name["click.gesture_response"].passed is True
+    assert live_by_name["click.gesture_response"].passed is None
+    assert live_by_name["click.capture_to_action"].passed is None
+    assert live.visible_action_accepted is False
+
+    real = build_report(
+        recorder,
+        targets,
+        benchmark_mode=BenchmarkMode.LIVE_CAMERA,
+        adapter_mode=AdapterMode.REAL,
+        metric_targets={
+            "click.gesture_response": MetricTarget(100.0, 150.0),
+            "click.capture_to_action": MetricTarget(100.0, 150.0),
+        },
+        camera="640x360@30",
+        now_ns=0,
+    )
+    real_by_name = {metric.name: metric for metric in real.metrics}
+    assert real_by_name["click.gesture_response"].passed is True
+    assert real_by_name["click.capture_to_action"].passed is True
+    assert real.visible_action_accepted is True
+    assert json.loads(real.to_json())["camera"] == "640x360@30"
 
 
 def test_an_empty_report_is_not_marked_as_passed() -> None:

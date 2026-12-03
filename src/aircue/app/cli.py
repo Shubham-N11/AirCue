@@ -13,8 +13,10 @@ from aircue.diagnostics.session_log import close_session_logging, configure_sess
 from aircue.hardware.calibration import CalibrationError, ProfileCalibrator
 from aircue.hardware.hints import hint_for, probe_evidence
 from aircue.hardware.selection import HardwareSelection, select_hardware
+from aircue.performance.live import LiveBenchmarkError, run_live
 from aircue.performance.replay import (
     FrameFixture,
+    NoopAdapter,
     ReplayError,
     ReplayFixtureError,
     run_replay,
@@ -32,7 +34,6 @@ from aircue.vision.types import TrackerError
 EXIT_OK = 0
 EXIT_STARTUP_FAILED = 1
 EXIT_USAGE = 2
-EXIT_UNAVAILABLE = 3
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -52,6 +53,13 @@ def build_parser() -> argparse.ArgumentParser:
     benchmark = commands.add_parser("benchmark", help="run a performance benchmark")
     benchmark.add_argument("--mode", choices=("replay", "live"), required=True)
     benchmark.add_argument("--fixture", metavar="PATH", help="replay fixture file")
+    benchmark.add_argument(
+        "--adapter",
+        choices=("noop", "real"),
+        default="noop",
+        help="live-camera adapter: noop times without sending input (default), "
+        "real requires a foreground slideshow",
+    )
     benchmark.add_argument("--config", metavar="PATH", help="configuration file")
 
     diagnose = commands.add_parser(
@@ -120,22 +128,26 @@ def _benchmark(args: argparse.Namespace) -> int:
     except ConfigError as exc:
         return _config_failure(exc)
     if args.mode == "live":
-        print(
-            "aircue: benchmark mode 'live' is not available in this build",
-            file=sys.stderr,
-        )
-        return EXIT_UNAVAILABLE
+        try:
+            tracker = _benchmark_tracker(config)
+        except TrackerError as exc:
+            print(f"aircue: benchmark tracker unavailable: {exc}", file=sys.stderr)
+            return EXIT_STARTUP_FAILED
+        adapter = None if args.adapter == "real" else NoopAdapter()
+        try:
+            report = run_live(config, tracker=tracker, adapter=adapter)
+        except LiveBenchmarkError as exc:
+            print(f"aircue: {exc}", file=sys.stderr)
+            return EXIT_STARTUP_FAILED
+        print(report.to_json())
+        return EXIT_OK
     try:
         fixture = FrameFixture.load(args.fixture)
     except ReplayFixtureError as exc:
         print(f"aircue: {exc}", file=sys.stderr)
         return EXIT_USAGE
     try:
-        tracker = MediaPipeHandTracker(
-            config.vision.model_path,
-            confidence_threshold=config.vision.confidence_threshold,
-            max_hands=config.vision.max_hands,
-        )
+        tracker = _benchmark_tracker(config)
     except TrackerError as exc:
         print(f"aircue: benchmark tracker unavailable: {exc}", file=sys.stderr)
         return EXIT_STARTUP_FAILED
@@ -146,6 +158,14 @@ def _benchmark(args: argparse.Namespace) -> int:
         return EXIT_STARTUP_FAILED
     print(report.to_json())
     return EXIT_OK
+
+
+def _benchmark_tracker(config: Config) -> MediaPipeHandTracker:
+    return MediaPipeHandTracker(
+        config.vision.model_path,
+        confidence_threshold=config.vision.confidence_threshold,
+        max_hands=config.vision.max_hands,
+    )
 
 
 def _calibration_tracker(config: Config) -> MediaPipeHandTracker | None:
