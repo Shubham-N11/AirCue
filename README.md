@@ -52,9 +52,9 @@ pip install -e ".[dev]"
    aircue diagnose
    ```
 
-   The last line reports `target=normal_slideshow`, `target=presenter_view`, or
-   `target=desktop` with the available capabilities. `edit_mode` and `unknown`
-   targets cannot be controlled.
+   The `target=` line reports `normal_slideshow`, `presenter_view`, or
+   `desktop` with the available capabilities. `edit_mode` and `unknown` targets
+   cannot be controlled.
 
 5. Start AirCue and activate it with a thumbs-up hold or `Ctrl+Alt+A`:
 
@@ -172,7 +172,7 @@ still active.
 
 ### Overlay
 
-The status overlay is a 480 x 92 topmost bar at the top of the primary monitor.
+The status overlay is a 480 x 112 topmost bar at the top of the primary monitor.
 It shows the state, target kind, capabilities, the activation/resume prompt, and
 a fault reason. It never takes keyboard focus and is click-through, so it cannot
 intercept a click from the pointer. Hide it with `"overlay_enabled": false` or
