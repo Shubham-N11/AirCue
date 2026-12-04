@@ -202,6 +202,7 @@ python -m mypy src
 - [Tracker selection](docs/tracker-selection.md)
 - [Real-camera smoke validation](docs/smoke-validation.md)
 - [Tracking-loss validation](docs/tracking-loss-validation.md)
+- [Hardware validation matrix](docs/hardware-validation.md)
 - [Soak validation](docs/soak-validation.md)
 - [PowerPoint validation matrix](openspec/changes/establish-aircue-gesture-navigation/PPT-MATRIX.md)
 
