@@ -116,7 +116,7 @@
 - [x] 10.2 Run `openspec validate "establish-aircue-gesture-navigation" --strict` and resolve every warning; verify the change validates cleanly and every requirement has at least one scenario. Validated cleanly.
 - [x] 10.3 Verify CI is green on the default branch and covers Windows unit/integration tests and lint. CI run 16 on `main` (head `687ab7f`) passed on `windows-latest`: install, `ruff check src tests`, `mypy src`, and `pytest -q` all succeeded.
 - [ ] 10.4 Prepare GitHub repository settings and the release checklist: description, topics, branch protection, issue and PR templates, and a v0.1.0 release draft. Record the owner's license decision; do not create a `LICENSE` file or publish a license claim without written confirmation.
-- [ ] 10.5 Produce the final acceptance report mapping every capability requirement and every performance and reliability target to evidence, explicitly marking anything unverified or measured only in replay.
+- [x] 10.5 Produce the final acceptance report mapping every capability requirement and every performance and reliability target to evidence, explicitly marking anything unverified or measured only in replay. `docs/acceptance-report.md` maps all 127 requirements across the eight capabilities plus the performance/reliability targets and release gates; replay-only and host-specific evidence is labelled and the unverified register lists every open claim. The report does not approve release while the unverified register remains.
 - [ ] 10.6 Commit remaining work in atomic phase-sized commits; verify `git log --oneline` shows the phase history, `git status` is clean, and the final tree is the one that passed verification.
 
 ## Workflow follow-up
