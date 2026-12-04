@@ -33,6 +33,30 @@ Apply in the repository web UI; the local clone cannot change them.
 - **Assets:** source archive only. Do not attach the hand-landmark model until
   its redistribution terms are confirmed.
 
+Paste-ready notes:
+
+```markdown
+AirCue v0.1.0 — hands-free PowerPoint control from a standard webcam.
+
+Verified on one Windows 11 laptop with PowerPoint Home 2024:
+- 12/12 real-camera smoke steps, including navigation, pointer, click, scroll,
+  pause/resume, and exit.
+- Tracking loss freezes output, times out to IDLE, and requires deliberate
+  reactivation.
+- 60-minute soak with no faults or orphan process.
+
+Not verified: PowerPoint 2019/2021/Microsoft 365, other cameras, other hardware
+tiers, Presenter View, extended displays, multiple monitors, UIPI, and lighting
+conditions. Performance targets are not accepted; see the acceptance report.
+
+License: MIT. The hand-landmark model is downloaded separately and is not
+redistributed.
+
+Evidence: README, docs/acceptance-report.md, docs/smoke-validation.md,
+docs/tracking-loss-validation.md, docs/soak-validation.md,
+docs/hardware-validation.md.
+```
+
 ## Final gates
 
 1. Task 10.1 commands pass locally: `python -m pytest -q`,
