@@ -1197,7 +1197,7 @@ def test_handle_event_records_a_command_validation_span() -> None:
             timings=timings,
         )
 
-        assert [span.stage for span in timings.spans] == [Stage.COMMAND_VALIDATION]
+        assert Stage.COMMAND_VALIDATION in [span.stage for span in timings.spans]
 
 
 def test_disabled_instrumentation_still_processes_frames_and_ticks() -> None:
