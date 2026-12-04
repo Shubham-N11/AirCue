@@ -201,6 +201,7 @@ python -m mypy src
 - [Vision pipeline](docs/vision-pipeline.md)
 - [Tracker selection](docs/tracker-selection.md)
 - [Real-camera smoke validation](docs/smoke-validation.md)
+- [Tracking-loss validation](docs/tracking-loss-validation.md)
 - [Soak validation](docs/soak-validation.md)
 - [PowerPoint validation matrix](openspec/changes/establish-aircue-gesture-navigation/PPT-MATRIX.md)
 
