@@ -214,7 +214,7 @@ samples are never combined.
 | PowerPoint 2019/2021/365 matrix | U | task 5.9; Home 2024 smoke-tested, listed versions unavailable |
 | Tier 1/Tier 2/Tier 3 performance acceptance | U | task 8.11 |
 | Five presenters / three environments / lighting | U | task 9.7 |
-| GitHub settings and release draft | U | task 10.4; description and topics are empty |
+| GitHub settings and release draft | A | description/topics live, branch protection enforces `windows`, templates present, v0.1.0 draft created |
 | Final commit and clean tree | U | task 10.6 |
 
 ## Unverified register

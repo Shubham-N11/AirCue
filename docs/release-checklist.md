@@ -12,6 +12,9 @@
 
 Apply in the repository web UI; the local clone cannot change them.
 
+Status: applied on 2026-12-04. `main` requires the `windows` check and blocks
+force pushes and deletions, so changes land through a PR with green CI.
+
 - **Description:** Gesture-based PowerPoint control from a standard webcam
   (Windows).
 - **Topics:** `aircue`, `computer-vision`, `mediapipe`, `powerpoint`,
@@ -24,6 +27,8 @@ Apply in the repository web UI; the local clone cannot change them.
 - **Issues:** enabled. Projects and wiki are optional.
 
 ## v0.1.0 release draft
+
+Status: draft created on 2026-12-04; not published.
 
 - **Title:** AirCue v0.1.0.
 - **Tag:** `v0.1.0` from `main` only after the acceptance report (task 10.5)
