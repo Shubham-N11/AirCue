@@ -211,7 +211,7 @@ samples are never combined.
 | OpenSpec strict validation | A | `openspec validate ... --strict` clean |
 | CI green on `main` | A | GitHub Actions runs 16 and 19-21 passed |
 | README quickstart and troubleshooting | U | task 7.8 in progress |
-| PowerPoint 2019/2021/365 matrix | U | task 5.9; only Home 2024 smoke-tested |
+| PowerPoint 2019/2021/365 matrix | U | task 5.9; Home 2024 smoke-tested, listed versions unavailable |
 | Tier 1/Tier 2/Tier 3 performance acceptance | U | task 8.11 |
 | Five presenters / three environments / lighting | U | task 9.7 |
 | GitHub settings and release draft | U | task 10.4; description and topics are empty |

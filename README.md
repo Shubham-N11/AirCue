@@ -18,7 +18,7 @@ is recorded in the project's validation reports.
 - Windows 10 or 11, 64-bit
 - Python 3.11 or newer
 - A standard webcam
-- Microsoft PowerPoint (2019, 2021, or Microsoft 365) for presentation control
+- Microsoft PowerPoint Home 2024 for presentation control (the only version tested; 2019, 2021, and Microsoft 365 are untested)
 
 v1 is CPU-only. A GPU backend is optional and not currently supported; see
 [`docs/backend-decision.md`](docs/backend-decision.md).

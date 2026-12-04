@@ -1,9 +1,29 @@
 # PowerPoint compatibility matrix — manual worksheet (task 5.9)
 
-Status: **not yet run.** No result below may be copied into
-`docs/presentation-integration.md` (task 5.10) until it has been observed on real
-hardware. The final document is written after task 7.1 provides `aircue diagnose`
-and `aircue run`.
+Status: **partially run.** Microsoft PowerPoint Home 2024 passed the 12-step smoke
+test; PowerPoint 2019, 2021, and Microsoft 365 have not been run. No result below
+may be copied into `docs/presentation-integration.md` (task 5.10) until it has
+been observed on real hardware. The final document is written after task 7.1
+provides `aircue diagnose` and `aircue run`.
+
+## Observed result: PowerPoint Home 2024
+
+| Field | Value |
+|---|---|
+| Date | 2026-12-04 |
+| Tester | Shubham-N11 |
+| Windows edition/build | Windows 11 Home Single Language 10.0.26300, 64-bit |
+| PowerPoint product | Microsoft Office Home 2024 |
+| PowerPoint version/build | 16.0.20625.20142, 64-bit, product ID `Home2024Retail` |
+| Display layout | single |
+| Monitors | 2560x1440 at 165 Hz, effective 1707x960 (150% scale) |
+| Slideshow monitor | primary |
+
+Result: 12 of 12 smoke steps passed; see `docs/smoke-validation.md`. This covers
+normal slideshow navigation, pointer, click, scroll, pause/resume, and exit on
+one host. It does **not** cover the rest of this worksheet: extended display,
+Presenter View, multiple monitors, edit mode, unknown targets, UIPI, or the
+desktop scenarios. Those remain unverified for every PowerPoint version.
 
 ## Prerequisites
 
