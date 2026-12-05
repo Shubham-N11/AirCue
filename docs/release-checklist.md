@@ -69,7 +69,7 @@ docs/soak-validation.md, docs/hardware-validation.md.
 
 1. Task 10.1 commands pass locally: `python -m pytest -q`,
    `python -m ruff check src tests`, `python -m mypy src`.
-2. Task 10.2: `openspec validate establish-aircue-gesture-navigation --strict`.
+2. Task 10.2: `openspec validate --specs --strict`.
 3. Task 10.3: CI green on `main`.
 4. Task 10.5: acceptance report maps every requirement to evidence.
 5. Task 10.6: working tree clean and the commit history is the verified tree.
