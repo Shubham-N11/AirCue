@@ -41,9 +41,8 @@ foreground application; slide navigation requires a running slideshow in
 | PowerPoint 2019 / 2021 / Microsoft 365 | Untested |
 | Other Windows hosts, cameras, or displays | Untested |
 
-Evidence: [`smoke-validation.md`](smoke-validation.md),
-[`PPT-MATRIX.md`](../openspec/changes/establish-aircue-gesture-navigation/PPT-MATRIX.md),
-and [`acceptance-report.md`](acceptance-report.md).
+Evidence: [`smoke-validation.md`](smoke-validation.md) and
+[`acceptance-report.md`](acceptance-report.md).
 
 ## Window diagnostics
 

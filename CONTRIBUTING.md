@@ -26,9 +26,11 @@ recorded under `tests/manual/` or `docs/` with the hardware and software used.
 
 ## Scope and behavior
 
-The OpenSpec change at `openspec/changes/establish-aircue-gesture-navigation/`
-is the behavioral contract. Do not add gesture vocabulary, states, transitions,
-or presentation commands without updating the relevant spec and design first.
+The OpenSpec specs under `openspec/specs/` are the behavioral contract. The
+archived change at
+`openspec/changes/archive/2026-12-05-establish-aircue-gesture-navigation/`
+records its design and history. Do not add gesture vocabulary, states, transitions, or
+presentation commands without updating the relevant spec and design first.
 
 Performance and reliability claims require recorded measurements. Do not
 describe a proposed target as verified.
