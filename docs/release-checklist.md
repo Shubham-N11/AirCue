@@ -30,7 +30,7 @@ force pushes and deletions, so changes land through a PR with green CI.
 
 Status: draft created on 2026-12-04; not published.
 
-- **Title:** AirCue v0.1.0.
+- **Title:** AirCue v0.1.0 (experimental pre-release).
 - **Tag:** `v0.1.0` from `main` only after the acceptance report (task 10.5)
   exists.
 - **Notes:** summarize only verified capabilities, link the README and the
@@ -41,7 +41,8 @@ Status: draft created on 2026-12-04; not published.
 Paste-ready notes:
 
 ```markdown
-AirCue v0.1.0 — hands-free PowerPoint control from a standard webcam.
+AirCue v0.1.0 — experimental pre-release for hands-free PowerPoint control from
+a standard webcam.
 
 Verified on one Windows 11 laptop with PowerPoint Home 2024:
 - 12/12 real-camera smoke steps, including navigation, pointer, click, scroll,
@@ -50,16 +51,18 @@ Verified on one Windows 11 laptop with PowerPoint Home 2024:
   reactivation.
 - 60-minute soak with no faults or orphan process.
 
-Not verified: PowerPoint 2019/2021/Microsoft 365, other cameras, other hardware
-tiers, Presenter View, extended displays, multiple monitors, UIPI, and lighting
-conditions. Performance targets are not accepted; see the acceptance report.
+Deferred by the owner for this release: representative Tier 1/Tier 2 hardware,
+PowerPoint 2019/2021/Microsoft 365, five presenters across three environments,
+Presenter View, extended displays, multiple monitors, UIPI, and lighting
+conditions. These are not passes. Performance targets are not accepted; see the
+acceptance report.
 
 License: MIT. The hand-landmark model is downloaded separately and is not
 redistributed.
 
-Evidence: README, docs/acceptance-report.md, docs/smoke-validation.md,
-docs/tracking-loss-validation.md, docs/soak-validation.md,
-docs/hardware-validation.md.
+Evidence: README, docs/acceptance-report.md, docs/presentation-integration.md,
+docs/smoke-validation.md, docs/tracking-loss-validation.md,
+docs/soak-validation.md, docs/hardware-validation.md.
 ```
 
 ## Final gates

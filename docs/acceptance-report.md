@@ -14,6 +14,7 @@ release.
 - `U` — unverified; no evidence exists.
 - `D` — deferred by design (double-click).
 - `C` — CPU-only decision, not a GPU comparison.
+- `X` — deferred by owner scope decision for v0.1.0; not a pass.
 
 No result below is invented or copied from a proposal. Replay and live-camera
 samples are never combined.
@@ -203,6 +204,14 @@ samples are never combined.
 | Tracking loss freeze / 300 ms / 1,000 ms | A, M | `docs/tracking-loss-validation.md` |
 | Target snapshot 250 ms / stale 1,000 ms | A | `tests/unit/test_target_cache.py` |
 
+## Owner scope decision
+
+On 2026-12-05 the owner deferred tasks 2.8, 5.9, 8.11, and 9.7 for v0.1.0.
+Representative Tier 1/Tier 2 hardware, PowerPoint 2019/2021/Microsoft 365, and
+five presenters across three environments were not available. These rows are
+not passes and must not be described as verified. v0.1.0 is an experimental
+pre-release for the tested configuration.
+
 ## Release gates
 
 | Gate | Status | Evidence |
@@ -211,11 +220,11 @@ samples are never combined.
 | OpenSpec strict validation | A | `openspec validate ... --strict` clean |
 | CI green on `main` | A | GitHub Actions runs 16 and 19-21 passed |
 | README quickstart and troubleshooting | A | fresh clone install, CLI checks, and 1,226-test suite passed |
-| PowerPoint 2019/2021/365 matrix | U | task 5.9; Home 2024 smoke-tested, listed versions unavailable |
-| Tier 1/Tier 2/Tier 3 performance acceptance | U | task 8.11 |
-| Five presenters / three environments / lighting | U | task 9.7 |
+| PowerPoint 2019/2021/365 matrix | X | task 5.9 deferred; Home 2024 smoke-tested only |
+| Tier 1/Tier 2/Tier 3 performance acceptance | X | tasks 2.8/8.11 deferred; only the Tier 3 host was available |
+| Five presenters / three environments / lighting | X | task 9.7 deferred; fewer than five presenters available |
 | GitHub settings and release draft | A | description/topics live, branch protection enforces `windows`, templates present, v0.1.0 draft created |
-| Final commit and clean tree | U | task 10.6 |
+| Final commit and clean tree | A | final docs commit; 1,226 tests, ruff, mypy, OpenSpec strict passed; tree clean |
 
 ## Unverified register
 
@@ -233,7 +242,8 @@ The following are explicitly not verified and must not be claimed:
 
 ## Conclusion
 
-The implementation and automated evidence are complete for the tested host. The
-release is not accepted while the unverified register above remains open. No
-performance, compatibility, or hardware claim may be made beyond the evidence
-listed here.
+The implementation and automated evidence are complete for the tested host.
+v0.1.0 may be published only as an experimental pre-release carrying this
+report, the deferred-validation note, and the unverified register. It is not a
+final or stable acceptance. No performance, compatibility, or hardware claim
+may be made beyond the evidence listed here.

@@ -1,9 +1,11 @@
 # PowerPoint compatibility matrix — manual worksheet (task 5.9)
 
 Status: **partially run.** Microsoft PowerPoint Home 2024 passed the 12-step smoke
-test; PowerPoint 2019, 2021, and Microsoft 365 have not been run. No result below
-may be copied into `docs/presentation-integration.md` (task 5.10) until it has
-been observed on real hardware. The final document is written after task 7.1
+test; PowerPoint 2019, 2021, and Microsoft 365 have not been run. The owner
+deferred the remaining versions and scenarios for v0.1.0 on 2026-12-05; they are
+not passes. No result below may be copied into
+`docs/presentation-integration.md` (task 5.10) until it has been observed on real
+hardware. The final document is written after task 7.1
 provides `aircue diagnose` and `aircue run`.
 
 ## Observed result: PowerPoint Home 2024
