@@ -8,6 +8,14 @@ AirCue is under active development. The behavioral contract, architecture,
 performance targets, and reliability requirements live in
 [`openspec/changes/establish-aircue-gesture-navigation`](openspec/changes/establish-aircue-gesture-navigation).
 
+## What it does
+
+- Controls a PowerPoint slideshow with hand gestures seen by a normal webcam.
+- Next and previous slide, pause/resume, pointer, click, and scroll.
+- Runs locally on the laptop CPU; camera frames are not uploaded.
+- Shows a small status overlay and supports hotkeys for activate, deactivate,
+  and exit.
+
 ## Status
 
 Experimental pre-release. v0.1.0 is tested on one Windows 11 laptop with
@@ -21,6 +29,7 @@ and the unverified register.
 
 - Windows 10 or 11, 64-bit
 - Python 3.11 or newer
+- Git for Windows, or the repository ZIP download
 - A standard webcam
 - Microsoft PowerPoint Home 2024 for presentation control (the only version tested; 2019, 2021, and Microsoft 365 are untested)
 
@@ -29,38 +38,64 @@ v1 is CPU-only. A GPU backend is optional and not currently supported; see
 
 ## Quickstart
 
-From a checkout of this repository:
+A fresh Windows install in three steps. Run these commands in Windows
+PowerShell.
+
+### 1. Install AirCue
+
+Clone the repository, or download and extract the ZIP and open PowerShell in that
+folder:
 
 ```powershell
+git clone https://github.com/Shubham-N11/AirCue.git
+cd AirCue
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install -e ".[dev]"
+pip install -e .
 ```
 
-1. Download the MediaPipe hand-landmark model (`hand_landmarker.task`) from the
-   official source listed in
-   [`docs/tracker-selection.md`](docs/tracker-selection.md). The model is not
-   bundled.
-2. Create `%APPDATA%\AirCue\config.json` with at least the model path:
+If PowerShell blocks `Activate.ps1`, allow it for this window only and retry:
 
-   ```json
-   {
-     "vision": { "model_path": "C:\\path\\to\\hand_landmarker.task" }
-   }
-   ```
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\.venv\Scripts\Activate.ps1
+```
 
-3. Open a PowerPoint slideshow so the slideshow window is foreground.
-4. Check that AirCue can see the presentation target:
+### 2. Download the model and create the config
+
+The hand-landmark model is not bundled. This downloads it once and points the
+default config at it:
+
+```powershell
+$modelDir = Join-Path $env:LOCALAPPDATA 'AirCue'
+New-Item -ItemType Directory -Force $modelDir | Out-Null
+$model = Join-Path $modelDir 'hand_landmarker.task'
+Invoke-WebRequest 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task' -OutFile $model
+
+$configDir = Join-Path $env:APPDATA 'AirCue'
+New-Item -ItemType Directory -Force $configDir | Out-Null
+@{ vision = @{ model_path = $model } } | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $configDir 'config.json') -Encoding utf8
+```
+
+The expected SHA-256 is
+`FBC2A30080C3C557093B5DDFC334698132EB341044CCEE322CCF8BCF3607CDE1`; check it
+with `(Get-FileHash $model -Algorithm SHA256).Hash`. If you already have
+`%APPDATA%\AirCue\config.json`, add `vision.model_path` to it instead of
+overwriting the file.
+
+### 3. Run it
+
+1. Open a PowerPoint presentation, start the slideshow (`Slide Show > From
+   Beginning`, or `F5`), then run:
 
    ```powershell
    aircue diagnose
    ```
 
-   The `target=` line reports `normal_slideshow`, `presenter_view`, or
-   `desktop` with the available capabilities. `edit_mode` and `unknown` targets
-   cannot be controlled.
+   The `target=` line should report `normal_slideshow`. `edit_mode` and
+   `unknown` targets cannot be controlled.
 
-5. Start AirCue and activate it with a thumbs-up hold or `Ctrl+Alt+A`:
+2. Start AirCue:
 
    ```powershell
    aircue run
@@ -68,6 +103,15 @@ pip install -e ".[dev]"
 
    `aircue run --config PATH` reads a configuration other than the default
    `%APPDATA%\AirCue\config.json`.
+
+3. Switch back to the slideshow, then hold a thumbs-up for 0.8 s or press
+   `Ctrl+Alt+A` to activate. `Ctrl+Alt+Q` exits at any time.
+
+If the camera cannot start, allow desktop apps to use it under **Settings >
+Privacy & security > Camera**. AirCue runs non-elevated, so keep PowerPoint
+non-elevated too; otherwise Windows blocks synthetic input.
+
+## Benchmark
 
 `aircue benchmark --mode replay --fixture PATH` runs the deterministic replay
 benchmark. `aircue benchmark --mode live` runs a real-camera benchmark using the
@@ -215,9 +259,10 @@ command sequence, elapsed time, and fault reason. Logs contain no camera images.
 
 ## Development setup
 
-Run the checks:
+Install the development tools, then run the checks:
 
 ```powershell
+pip install -e ".[dev]"
 python -m pytest -q
 python -m ruff check src tests
 python -m mypy src
