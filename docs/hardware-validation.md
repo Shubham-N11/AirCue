@@ -43,4 +43,6 @@ matrix result, and no hardware claim is made beyond the tested row.
 
 The tested machine is a forced Tier 3 profile, not a representative Tier 1
 machine. The smoke, tracking, and soak results must not be read as Tier 1
-latency or compatibility approval.
+latency or compatibility approval. The owner deferred representative Tier 1,
+Tier 2, and performance-acceptance validation for v0.1.0 on 2026-12-05; those
+rows remain unverified.

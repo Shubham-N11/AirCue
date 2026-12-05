@@ -10,8 +10,12 @@ performance targets, and reliability requirements live in
 
 ## Status
 
-Pre-release. No performance or hardware-compatibility claim is verified until it
-is recorded in the project's validation reports.
+Experimental pre-release. v0.1.0 is tested on one Windows 11 laptop with
+PowerPoint Home 2024 only. Representative Tier 1/Tier 2 performance, PowerPoint
+2019/2021/Microsoft 365, and the five-presenter validation were deferred by the
+owner; they are not passes. See
+[`docs/acceptance-report.md`](docs/acceptance-report.md) for the evidence map
+and the unverified register.
 
 ## Requirements
 
@@ -186,6 +190,29 @@ nanoseconds), `severity`, `event`, and, for gesture, state, dispatch, adapter,
 and fault records, the `generation` that produced it. Logged fields include the
 command sequence, elapsed time, and fault reason. Logs contain no camera images.
 
+## Limitations
+
+- Tested on one Windows 11 laptop with one camera and PowerPoint Home 2024.
+- PowerPoint 2019, 2021, Microsoft 365, Presenter View, extended displays,
+  multiple monitors, edit mode, and UIPI were not manually validated.
+- Representative Tier 1 and Tier 2 performance was not measured. Performance
+  targets are proposed, not accepted; see the acceptance report.
+- Five presenters across three environments and lighting conditions were not
+  tested.
+- Double-click is not implemented; each pinch release is one single click.
+- Presenter View supports slide navigation only.
+- v1 is CPU-only; GPU acceleration is not shipped.
+
+## Privacy and security
+
+- Camera frames stay in memory and are not transmitted over the network.
+- Session logs and performance reports contain no camera images by default.
+  Any debug image capture is explicit opt-in and recorded.
+- The hand-landmark model is downloaded separately and is not redistributed.
+- AirCue runs non-elevated. If PowerPoint is elevated, Windows UIPI blocks
+  synthetic input and AirCue reports `INPUT_BLOCKED` instead of sending it.
+- `Ctrl+Alt+Q` exits at any time, including from `ERROR`.
+
 ## Development setup
 
 Run the checks:
@@ -200,6 +227,8 @@ python -m mypy src
 
 - [Vision pipeline](docs/vision-pipeline.md)
 - [Tracker selection](docs/tracker-selection.md)
+- [PowerPoint integration](docs/presentation-integration.md)
+- [Acceptance report](docs/acceptance-report.md)
 - [Real-camera smoke validation](docs/smoke-validation.md)
 - [Tracking-loss validation](docs/tracking-loss-validation.md)
 - [Hardware validation matrix](docs/hardware-validation.md)
